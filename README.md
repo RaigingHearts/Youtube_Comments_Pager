@@ -6,7 +6,7 @@
 
 生成されるHTMLページは表示専用であり、コメントの投稿機能やインタラクティブな要素は含まれません。
 
-**バージョン**: 1.1
+**バージョン**: 1.1.1
 
 ## **2\. 機能**
 
@@ -50,11 +50,11 @@ PyInstallerでビルドされた実行ファイルを使用する場合：
   * 実行ファイルのあるディレクトリ/templates/example.html (カスタマイズされたテンプレートがあれば)  
 * **static フォルダ**:  
   * 実行ファイルのあるディレクトリ/static/css/style.css  
-* **default フォルダ**:
-  * dummy_comments.json、dummy_video_info.json、dummy_channel_info.json、pager-template.html、style.css などを配置します。
-  * これらは pager-template-maker との連携やサンプル素材用です。選択した動画データフォルダの入力JSONが欠落・不正な場合に、ダミーJSONを代替入力として使用することはありません。
+* **default フォルダ**（任意・連携用）:
+  * pager-template-maker との連携やサンプル素材に使用するフォルダです。Pager本体の実行時に必要な入力・外部リソースではありません。
+  * dummy JSONは、選択した動画データフォルダの入力JSONが欠落・不正な場合の代替入力として使用されません。
 Pythonスクリプトとして直接実行する場合（開発用）：  
-youtube-comments-pager ディレクトリの直下に、上記のフォルダ構造（rawdata, templates, static, default）を作成し、それぞれのファイルを配置してください。youtube\_data\_\<動画ID\>\_\<YYYY-MM-DD_HH_MM_SS\> フォルダは rawdata フォルダ内に作成することを推奨します。
+youtube-comments-pager ディレクトリの直下に、Pager本体の実行に必要なフォルダ構造（rawdata, templates, static）を作成し、それぞれのファイルを配置してください。youtube\_data\_\<動画ID\>\_\<YYYY-MM-DD_HH_MM_SS\> フォルダは rawdata フォルダ内に作成することを推奨します。
 
 コメントスレッドRawファイルは複数ページを含む場合があります。ページャーは各ページのitemsを処理し、親コメントIDの重複は先に出現したレコードを採用して二重表示を避けます。返信Rawファイルは `parent_id` と `raw_responses` を持つレコードのリストです。返信Rawと親スレッド内の返信プレビューは返信IDで統合し、外部返信Rawが部分保存でもプレビューにしかない返信を保持します。返信IDが重複する場合も二重表示を避け、重複を警告します。最後に保存されたRawページに `nextPageToken` が残る場合は、後続ページが保存されていない可能性を警告しますが、scraper全体の取得状態は判定しません。コメントスレッドRawファイルが欠落・JSON不正・読み込み不能の場合は、対象ファイル名と原因をERRORログに出して終了し、ダミーコメントへ置き換えません。正常な空リスト `[]` は有効な入力として扱います。返信Rawは任意で、欠落・読み込み失敗・構造不正時はWARNINGを出してインライン返信のみを使用します。動画情報・チャンネル情報も任意で、欠落・読み込み失敗・`items`構造不正時はWARNINGを出し、その情報なしで続行します。
 
@@ -62,7 +62,8 @@ youtube-comments-pager ディレクトリの直下に、上記のフォルダ構
 
 1. テンプレートのカスタマイズ（任意）:  
    もし表示要素をカスタマイズしたい場合は、pager-template-maker ツールを使用してください。  
-   N:\\Documents\\(python\_scripts)\\pager-template-maker\\ ディレクトリで python main.py を実行し、GUIツールで表示項目を調整した後、「HTML保存」ボタンをクリックして example.html を保存してください。これにより、youtube-comments-pager\\templates\\example.html が更新されます。また、pager-template-maker\\default の内容を youtube-comments-pager\\default にコピーしてください。  
+   **以下の操作・保存・コピー手順は、テンプレートメーカーの現行仕様とPager本体への反映方法をIssue #11で確認し、結果に応じて更新する予定の案内です。現時点で検証済みの確定手順ではありません。特に `default` フォルダのコピーが連携に必要かどうかは、Issue #11で確認します。**  
+   N:\\Documents\\(python_scripts)\\pager-template-maker\\ ディレクトリで python main.py を実行し、GUIツールで表示項目を調整した後、「HTML保存」ボタンをクリックして example.html を保存してください。これにより、youtube-comments-pager\\templates\\example.html が更新されます。また、pager-template-maker\\default の内容を youtube-comments-pager\\default にコピーしてください。テンプレートメーカーとの連携機能の改修・検証は専用のIssue #11で扱い、Pager本体の利用確認（Issue #8）とは区別します。  
 2. **main.py の実行**:  
    * Pythonスクリプトとして直接実行する場合（開発用）:  
      youtube-comments-pager ディレクトリ (例: N:\\Documents\\(python\_scripts)\\youtube-comments-pager\\) に移動し、以下のコマンドを実行します。  
@@ -93,35 +94,33 @@ youtube-comments-pager ディレクトリの直下に、上記のフォルダ構
 
 **注意:** 同梱ファイルと同じパスのファイルを利用者が独自に編集している場合、次回生成時に同梱版で上書きされます。独自変更を維持したい場合は、別のファイル名／パスに保存し、利用するテンプレート側から参照してください。
 
-## **4\. PyInstallerでのビルド方法（頒布アーカイブ作成）**
+## **4. PyInstaller生成実行ファイルの利用**
 
-youtube-comments-pager を実行可能ファイルとして配布するには、PyInstallerを使用します。
+PyInstallerで生成された実行ファイルは、Python開発環境を起動せずに本ツールを利用するための既存の実行手段です。本プロジェクトでは、頒布・公開用のビルドや配布パッケージの作成を目的としていません。
 
-### **4.1. PyInstallerのインストール**
+### **4.1. 既存実行ファイルの起動**
 
-PyInstallerがインストールされていない場合は、以下のコマンドでインストールします。
+既存の実行ファイル（例: `main.exe`）を使用する場合は、「3.2. 必要なフォルダとファイルの配置」に従って、実行ファイルの配置場所に必要な外部リソースを用意してください。
 
-pip install pyinstaller
+実行ファイルと同じディレクトリを基準に、Pager本体の実行に必要な外部リソースを配置してください。
 
-### **4.2. ビルドコマンド**
+* `templates` フォルダ（`pager-template.html` など）
+* `static` フォルダ（`css/style.css` など。HTML生成時に出力先へ同期されます）
 
-youtube-comments-pager ディレクトリ (例: N:\\Documents\\(python\_scripts)\\youtube-comments-pager\\) に移動し、以下のコマンドを実行します。
+`default` フォルダはテンプレートメーカーとの連携・サンプル素材用であり、Pager本体の起動・HTML生成には必要ありません。テンプレートメーカーとの連携手順は専用のIssue #11で扱います。
 
-pyinstaller \--onefile \--windowed main.py
+入力となる動画データフォルダは、実行ファイルの配置場所とは別の場所でも構いません。起動後に表示されるファイルダイアログから対象フォルダを選択してください。
 
-**コマンドの説明**:
+### **4.2. 起動確認手順（確認項目）**
 
-* \--onefile: 単一の実行可能ファイルを生成します。  
-* \--windowed または \-w: コンソールウィンドウを表示しません（GUIアプリケーションの場合に推奨）。tkinterのファイルダイアログを使用する場合、このオプションを使用することで、バックグラウンドのコンソールウィンドウが表示されなくなります。  
-* \--add-data オプションは使用しません。必要なデータフォルダ（templates, static, default）は、実行ファイルとは別に配置する必要があります。
+以下は既存実行ファイルの起動・動作確認に使用するチェックリストであり、確認済みの結果を示すものではありません。Python版・既存実行ファイル版それぞれの実施結果は、Issue #8に記録します。
 
-### **4.3. 生成されるファイル**
+* Python開発環境を起動せずに実行ファイルが起動すること。
+* 起動後に動画データフォルダ選択ダイアログが表示されること。
+* 外部の `templates`、`static` フォルダが所定の配置から利用されること。
+* 選択した動画データフォルダにHTMLが生成されること。
 
-ビルドが成功すると、dist ディレクトリ内に実行可能ファイル（例: main.exe または main）が生成されます。
-
-### **4.4. 頒布時の注意点**
-
-生成された実行可能ファイルは、外部の templates、static、default フォルダに依存します。また、読み込むRAWデータも youtube\_data\_\<動画ID\>\_\<YYYY-MM-DD_HH_MM_SS\> 形式のフォルダとして、実行ファイルとは別に存在する必要があります。配布する際は、上記「3.2. 必要なフォルダとファイルの配置」に従ってこれらのフォルダとファイルを配置する必要があることを明確に伝えてください。
+実行ファイルの再ビルド、頒布用アーカイブの作成、一般公開を前提とした配布手順は、本プロジェクトの現在の作業範囲に含みません。
 
 ## **5. ログ出力**
 
