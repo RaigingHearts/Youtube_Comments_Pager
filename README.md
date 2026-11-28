@@ -62,7 +62,7 @@ youtube-comments-pager ディレクトリの直下に、Pager本体の実行に�
 
 1. テンプレートのカスタマイズ（任意）:  
    もし表示要素をカスタマイズしたい場合は、pager-template-maker ツールを使用してください。  
-   N:\\Documents\\(python\_scripts)\\pager-template-maker\\ ディレクトリで python main.py を実行し、GUIツールで表示項目を調整した後、「HTML保存」ボタンをクリックして example.html を保存してください。これにより、youtube-comments-pager\\templates\\example.html が更新されます。また、pager-template-maker\\default の内容を youtube-comments-pager\\default にコピーしてください。  
+   N:\\Documents\\(python\_scripts)\\pager-template-maker\\ ディレクトリで python main.py を実行し、GUIツールで表示項目を調整した後、「HTML保存」ボタンをクリックして example.html を保存してください。これにより、youtube-comments-pager\\templates\\example.html が更新されます。また、pager-template-maker\\default の内容を youtube-comments-pager\\default にコピーしてください。テンプレートメーカーとの連携機能の改修・検証は専用のIssue #11で扱い、Pager本体の利用確認（Issue #8）とは区別します。  
 2. **main.py の実行**:  
    * Pythonスクリプトとして直接実行する場合（開発用）:  
      youtube-comments-pager ディレクトリ (例: N:\\Documents\\(python\_scripts)\\youtube-comments-pager\\) に移動し、以下のコマンドを実行します。  
