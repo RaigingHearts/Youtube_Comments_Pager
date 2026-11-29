@@ -633,11 +633,15 @@ def generate_html_page(video_data: Dict, comments_data: List[Dict], channel_data
             if not isinstance(snippet, dict):
                 snippet = {}
                 first_video_item['snippet'] = snippet
-            if not snippet.get('title'):\n                snippet['title'] = '動画タイトルがありません'
-            if not snippet.get('channelTitle'):\n                snippet['channelTitle'] = 'チャンネル名がありません'
+            if not snippet.get('title'):
+                snippet['title'] = '動画タイトルがありません'
+            if not snippet.get('channelTitle'):
+                snippet['channelTitle'] = 'チャンネル名がありません'
             snippet.setdefault('channelThumbnailUrl', '')
-            if not snippet.get('description'):\n                snippet['description'] = '動画説明がありません'
-            if not snippet.get('publishedAt'):\n                snippet['publishedAt'] = '公開日時がありません'
+            if not snippet.get('description'):
+                snippet['description'] = '動画説明がありません'
+            if not snippet.get('publishedAt'):
+                snippet['publishedAt'] = '公開日時がありません'
             thumbnails = snippet.get('thumbnails')
             if not isinstance(thumbnails, dict):
                 thumbnails = {}
