@@ -583,9 +583,9 @@ class MainHtmlEscapingTests(unittest.TestCase):
         self.assertIn("&lt; &gt;", rendered)
 
     def test_preserves_description_newlines_without_mutating_input(self):
-        description = "first line\\nsecond line"
+        description = "first line\nsecond line"
         rendered, video = self._render(description, "comment")
-        self.assertIn("first line\\nsecond line", rendered)
+        self.assertIn("first line\nsecond line", rendered)
         self.assertEqual(video["items"][0]["snippet"]["description"], description)
         self.assertNotIn("<br>", rendered)
 
