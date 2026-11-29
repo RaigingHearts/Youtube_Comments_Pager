@@ -742,8 +742,13 @@ def generate_from_folder(selected_folder_path: str, template_to_use: str) -> str
     video_metadata_missing = not os.path.isfile(videos_json_path)
     if video_metadata_missing:
         logger.warning("動画情報の保存データがありません: %s", videos_json_path)
-    video_raw_data = load_optional_json_data(videos_json_path)
-    videos_data = validate_optional_metadata(video_raw_data, "動画情報Raw")
+    video_raw_data = (
+        load_optional_json_data(videos_json_path) if not video_metadata_missing else None
+    )
+    videos_data = (
+        validate_optional_metadata(video_raw_data, "動画情報Raw")
+        if not video_metadata_missing else {"items": []}
+    )
     video_metadata_error = not video_metadata_missing and videos_data is None
     video_metadata_empty = (
         not video_metadata_missing and not video_metadata_error
@@ -755,8 +760,14 @@ def generate_from_folder(selected_folder_path: str, template_to_use: str) -> str
     channel_metadata_missing = not channel_json_path or not os.path.isfile(channel_json_path)
     if channel_metadata_missing:
         logger.warning("チャンネル情報の保存データがありません: %s", channel_json_path or "(ファイル名を特定できません)")
-    channel_raw_data = load_optional_json_data(channel_json_path) if channel_json_path else None
-    channel_data = validate_optional_metadata(channel_raw_data, "チャンネル情報Raw")
+    channel_raw_data = (
+        load_optional_json_data(channel_json_path)
+        if not channel_metadata_missing else None
+    )
+    channel_data = (
+        validate_optional_metadata(channel_raw_data, "チャンネル情報Raw")
+        if not channel_metadata_missing else {"items": []}
+    )
     channel_metadata_error = not channel_metadata_missing and channel_data is None
     channel_metadata_empty = (
         not channel_metadata_missing and not channel_metadata_error
