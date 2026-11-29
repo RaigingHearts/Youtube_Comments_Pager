@@ -101,11 +101,14 @@ class PagerApplication:
                 ignored.append(path)
 
         if not folders:
-            messagebox.showerror(
-                "ドロップ内容",
-                "有効なフォルダがありません。フォルダをドロップしてください。",
-                parent=self.root
-            )
+            details = "\\n".join(ignored[:5])
+            if len(ignored) > 5:
+                details += "\\nほか{}件".format(len(ignored) - 5)
+            message = "有効なフォルダがありません。フォルダをドロップしてください。"
+            if details:
+                message += "\\n\\n除外した項目:\\n{}".format(details)
+            messagebox.showerror("ドロップ内容", message, parent=self.root)
+            return "break"
         elif len(folders) == 1:
             self.folder_var.set(folders[0])
             self.status_var.set("選択: {}".format(folders[0]))
