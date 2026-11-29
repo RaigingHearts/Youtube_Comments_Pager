@@ -512,6 +512,39 @@ class MainFolderProcessingTests(unittest.TestCase):
             render.assert_called_once()
 
 
+
+    def test_invalid_video_json_and_empty_channel_items_are_reported(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            folder = os.path.join(temp_dir, self.FOLDER_NAME)
+            templates = os.path.join(temp_dir, "templates")
+            os.makedirs(folder)
+            os.makedirs(templates)
+            with open(os.path.join(folder, "comments_raw_{}.json".format(self.VIDEO_ID)),
+                      "w", encoding="utf-8") as file:
+                file.write("[]")
+            with open(os.path.join(folder, "video_info_raw_{}.json".format(self.VIDEO_ID)),
+                      "w", encoding="utf-8") as file:
+                file.write("{invalid")
+            with open(os.path.join(folder, "channel_info_raw_UCabcdefghijklmnopqrstuv.json"),
+                      "w", encoding="utf-8") as file:
+                file.write('{"items": []}')
+            with open(os.path.join(templates, "pager-template.html"), "w", encoding="utf-8") as file:
+                file.write("template")
+
+            with patch("main.TEMPLATES_DIR", templates):
+                with patch("main.generate_html_page", return_value=os.path.join(folder, "index.html")) as render:
+                    with patch("main.sync_static_files"):
+                        with self.assertLogs("main", level="WARNING") as captured:
+                            output = main.generate_from_folder(folder, "pager-template.html")
+
+            self.assertEqual(output, os.path.join(folder, "index.html"))
+            self.assertTrue(any("JSONDecodeError" in line for line in captured.output))
+            self.assertTrue(any("itemsがリストではありません" in line for line in captured.output))
+            kwargs = render.call_args.kwargs
+            self.assertTrue(kwargs["video_metadata_error"])
+            self.assertFalse(kwargs["video_metadata_empty"])
+            self.assertFalse(kwargs["channel_metadata_error"])
+            self.assertTrue(kwargs["channel_metadata_empty"])
 class TemplateDiscoveryTests(unittest.TestCase):
     VIDEO_ID = "9SAhwYXG4Uc"
     FOLDER_NAME = "youtube_data_9SAhwYXG4Uc_2026-11-27_01_46_19"
