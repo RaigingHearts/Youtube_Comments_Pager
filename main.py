@@ -611,7 +611,7 @@ def generate_html_page(video_data: Dict, comments_data: List[Dict], channel_data
     output_dir に生成先を指定できるように変更。
     """
     try:
-        env = Environment(loader=FileSystemLoader(TEMPLATES_DIR))
+        env = Environment(loader=FileSystemLoader(TEMPLATES_DIR), autoescape=True)
         template = env.get_template(template_filename)
 
         # staticファイルへのURLを生成する関数をJinja2環境に追加
@@ -627,9 +627,7 @@ def generate_html_page(video_data: Dict, comments_data: List[Dict], channel_data
             first_video_item = video_data['items'][0]
         
         if first_video_item and 'snippet' in first_video_item:
-            # 動画説明の改行をHTMLの<br>タグに変換
-            description = first_video_item['snippet'].get('description', '')
-            first_video_item['snippet']['description'] = description.replace('\n', '<br>')
+            # HTMLエスケープはJinja2に任せ、元の説明文を変更せずに渡す。
 
             # チャンネルアイコンのURLを動画データに追加
             if channel_data and 'items' in channel_data and channel_data['items']:
