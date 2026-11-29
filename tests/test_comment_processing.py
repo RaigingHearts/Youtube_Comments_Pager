@@ -80,7 +80,7 @@ class OptionalMetadataValidationTests(unittest.TestCase):
         malformed = {"items": [{"snippet": "unexpected string"}]}
         with self.assertLogs("main", level="WARNING") as captured:
             result = main.validate_optional_metadata(malformed, "動画情報Raw")
-        self.assertEqual(result, {"items": []})
+        self.assertIsNone(result)
         self.assertTrue(any("snippetがオブジェクトではありません" in message
                            for message in captured.output), captured.output)
 
