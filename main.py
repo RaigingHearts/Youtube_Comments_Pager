@@ -156,13 +156,13 @@ def load_json_data(filepath: str) -> Any:
         raise JSONInputError(filepath, e) from e
 
 
-def load_optional_json_data(filepath: str) -> Any:
-    """任意JSONの読み込み失敗を警告し、Noneとして返します。"""
+def load_optional_json_data(filepath: str, label: str) -> Any:
+    """任意JSONの読み込み失敗を対象情報名付きで警告し、Noneとして返します。"""
     try:
         return load_json_data(filepath)
     except JSONInputError as e:
-        logger.warning("任意JSONを利用できません。ファイル '{}'、原因: {}: {}。この情報なしで続行します。".format(
-            e.filepath, type(e.cause).__name__, e.cause
+        logger.warning("{}のJSONを利用できません。ファイル '{}'、原因: {}: {}。この情報なしで続行します。".format(
+            label, e.filepath, type(e.cause).__name__, e.cause
         ))
         return None
 
@@ -743,7 +743,7 @@ def generate_from_folder(selected_folder_path: str, template_to_use: str) -> str
     if video_metadata_missing:
         logger.warning("動画情報の保存データがありません: %s", videos_json_path)
     video_raw_data = (
-        load_optional_json_data(videos_json_path) if not video_metadata_missing else None
+        load_optional_json_data(videos_json_path, "動画情報Raw") if not video_metadata_missing else None
     )
     videos_data = (
         validate_optional_metadata(video_raw_data, "動画情報Raw")
@@ -761,7 +761,7 @@ def generate_from_folder(selected_folder_path: str, template_to_use: str) -> str
     if channel_metadata_missing:
         logger.warning("チャンネル情報の保存データがありません: %s", channel_json_path or "(ファイル名を特定できません)")
     channel_raw_data = (
-        load_optional_json_data(channel_json_path)
+        load_optional_json_data(channel_json_path, "チャンネル情報Raw")
         if not channel_metadata_missing else None
     )
     channel_data = (
