@@ -172,7 +172,7 @@ def validate_optional_metadata(data: Any, label: str) -> Dict:
         logger.warning("{}の構造が不正です（{}）。{}情報なしで続行します。".format(
             label, reason, label
         ))
-        return {"items": []}
+        return None
 
     if not isinstance(data, dict) or not isinstance(data.get("items"), list):
         return invalid("itemsがリストではありません")
@@ -605,7 +605,7 @@ def process_youtube_comments(comments_data: Any, replies_data: Any = None) -> Li
 
     return processed_comments
 
-def generate_html_page(video_data: Dict, comments_data: List[Dict], channel_data: Dict, template_filename: str = 'pager-template.html', output_filename: str = 'index.html', output_dir: str = '', video_metadata_missing: bool = False, channel_metadata_missing: bool = False) -> Optional[str]:
+def generate_html_page(video_data: Dict, comments_data: List[Dict], channel_data: Dict, template_filename: str = 'pager-template.html', output_filename: str = 'index.html', output_dir: str = '', video_metadata_missing: bool = False, channel_metadata_missing: bool = False, video_metadata_error: bool = False, channel_metadata_error: bool = False, video_metadata_empty: bool = False, channel_metadata_empty: bool = False) -> Optional[str]:
     """
     Jinja2テンプレートを使用してHTMLページを生成します。
     output_dir に生成先を指定できるように変更。
@@ -668,6 +668,21 @@ def generate_html_page(video_data: Dict, comments_data: List[Dict], channel_data
         if channel_data and isinstance(channel_data.get('items'), list) and channel_data['items']:
             if isinstance(channel_data['items'][0], dict):
                 first_channel_item = channel_data['items'][0]
+                channel_snippet = first_channel_item.get('snippet')
+                if not isinstance(channel_snippet, dict):
+                    channel_snippet = {}
+                    first_channel_item['snippet'] = channel_snippet
+                if not channel_snippet.get('title'):
+                    channel_snippet['title'] = 'チャンネル名がありません'
+                channel_thumbnails = channel_snippet.get('thumbnails')
+                if not isinstance(channel_thumbnails, dict):
+                    channel_thumbnails = {}
+                    channel_snippet['thumbnails'] = channel_thumbnails
+                channel_high = channel_thumbnails.get('high')
+                if not isinstance(channel_high, dict):
+                    channel_high = {}
+                    channel_thumbnails['high'] = channel_high
+                channel_high.setdefault('url', '')
 
 
         # テンプレートレンダリング
@@ -676,7 +691,11 @@ def generate_html_page(video_data: Dict, comments_data: List[Dict], channel_data
             channel=first_channel_item,
             comments=comments_data,
             video_metadata_missing=video_metadata_missing,
-            channel_metadata_missing=channel_metadata_missing
+            channel_metadata_missing=channel_metadata_missing,
+            video_metadata_error=video_metadata_error,
+            channel_metadata_error=channel_metadata_error,
+            video_metadata_empty=video_metadata_empty,
+            channel_metadata_empty=channel_metadata_empty
         )
 
         output_filepath = os.path.join(output_dir, output_filename) # output_dirを使用
@@ -723,17 +742,28 @@ def generate_from_folder(selected_folder_path: str, template_to_use: str) -> str
     video_metadata_missing = not os.path.isfile(videos_json_path)
     if video_metadata_missing:
         logger.warning("動画情報の保存データがありません: %s", videos_json_path)
-    videos_data = validate_optional_metadata(
-        load_optional_json_data(videos_json_path), "動画情報Raw"
+    video_raw_data = load_optional_json_data(videos_json_path)
+    videos_data = validate_optional_metadata(video_raw_data, "動画情報Raw")
+    video_metadata_error = not video_metadata_missing and videos_data is None
+    video_metadata_empty = (
+        not video_metadata_missing and not video_metadata_error
+        and not videos_data.get("items")
     )
+    if videos_data is None:
+        videos_data = {"items": []}
 
     channel_metadata_missing = not channel_json_path or not os.path.isfile(channel_json_path)
     if channel_metadata_missing:
         logger.warning("チャンネル情報の保存データがありません: %s", channel_json_path or "(ファイル名を特定できません)")
-    channel_data = validate_optional_metadata(
-        load_optional_json_data(channel_json_path) if channel_json_path else None,
-        "チャンネル情報Raw"
+    channel_raw_data = load_optional_json_data(channel_json_path) if channel_json_path else None
+    channel_data = validate_optional_metadata(channel_raw_data, "チャンネル情報Raw")
+    channel_metadata_error = not channel_metadata_missing and channel_data is None
+    channel_metadata_empty = (
+        not channel_metadata_missing and not channel_metadata_error
+        and not channel_data.get("items")
     )
+    if channel_data is None:
+        channel_data = {"items": []}
 
     try:
         processed_comments = process_youtube_comments(comments_data, replies_data)
@@ -757,7 +787,11 @@ def generate_from_folder(selected_folder_path: str, template_to_use: str) -> str
         videos_data, processed_comments, channel_data,
         template_to_use, "index.html", output_dir=selected_folder_path,
         video_metadata_missing=video_metadata_missing,
-        channel_metadata_missing=channel_metadata_missing
+        channel_metadata_missing=channel_metadata_missing,
+        video_metadata_error=video_metadata_error,
+        channel_metadata_error=channel_metadata_error,
+        video_metadata_empty=video_metadata_empty,
+        channel_metadata_empty=channel_metadata_empty
     )
     if not generated_filepath:
         raise RuntimeError("HTMLページの生成に失敗しました。")
