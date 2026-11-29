@@ -655,65 +655,46 @@ def generate_html_page(video_data: Dict, comments_data: List[Dict], channel_data
         logger.error(f"HTMLページの生成中に問題が発生しました: {e}")
         return None # エラー発生時はNoneを返す
 
-def main():
-    logging.basicConfig(level=logging.INFO, format='[%(levelname)s] %(message)s')
-
-    # tkinterのルートウィンドウを作成し、非表示にする
-    root = tk.Tk()
-    root.withdraw()
-
-    print("動画データ（JSONファイル）が格納されているフォルダを選択してください。")
-    print("フォルダ名は 'youtube_data_<動画ID>_<YYYY-MM-DD_HH_MM_SS>' の形式です（旧形式のYYYY-MM-DDも読み込み可能です）。")
-
-    # ファイルダイアログを開き、フォルダを選択させる
-    # initialdir に RAWDATA_DIR を指定することで、デフォルトの開始フォルダを提示できる
-    selected_folder_path = filedialog.askdirectory(
-        initialdir=RAWDATA_DIR if os.path.exists(RAWDATA_DIR) else APPLICATION_ROOT_DIR,
-        title="動画データフォルダを選択してください"
-    )
-
-    if not selected_folder_path:
-        print("フォルダが選択されませんでした。処理を終了します。")
-        sys.exit(0) # ユーザーがキャンセルした場合、正常終了
-
-    # 現行scraperのフォルダ名（日時まで）と、旧形式（日付のみ）の両方を検証
-    selected_folder_name = os.path.basename(selected_folder_path)
+def generate_from_folder(selected_folder_path: str, template_to_use: str) -> str:
+    """指定フォルダとテンプレートでHTMLを生成し、出力ファイルパスを返します。"""
+    selected_folder_name = os.path.basename(os.path.normpath(selected_folder_path))
     folder_video_id = get_video_id_from_data_folder(selected_folder_name)
     if not folder_video_id:
-        logger.error("選択されたフォルダ名 '{}' は無効な形式です。".format(selected_folder_name))
-        logger.error("形式: youtube_data_<動画ID>_<YYYY-MM-DD_HH_MM_SS>（旧形式のYYYY-MM-DDも可）")
-        sys.exit(1) # 無効なフォルダ名の場合、エラー終了
+        raise InputFileValidationError(
+            "フォルダ名 '{}' は無効な形式です。"
+            "形式: youtube_data_<動画ID>_<YYYY-MM-DD_HH_MM_SS>（旧形式のYYYY-MM-DDも可）".format(
+                selected_folder_name
+            )
+        )
 
-    logger.info(f"選択されたフォルダ: {selected_folder_path}")
-
-    try:
-        input_paths = discover_raw_input_files(selected_folder_path, folder_video_id)
-    except (InputFileValidationError, OSError) as e:
-        logger.error("選択フォルダ内のRawファイルを特定できません: {}".format(e))
-        sys.exit(1)
-
+    logger.info("選択されたフォルダ: %s", selected_folder_path)
+    input_paths = discover_raw_input_files(selected_folder_path, folder_video_id)
     comments_json_path = input_paths["comments"]
     replies_json_path = input_paths["replies"]
     videos_json_path = input_paths["video"]
     channel_json_path = input_paths["channel"]
 
-    # コメントRawは必須。欠落・JSON不正をダミーコメントや正常な空データに置き換えない。
+    # コメントRawは必須。欠落・JSON不正をダミーコメントへ置き換えない。
     try:
         comments_data = load_json_data(comments_json_path)
-    except JSONInputError as e:
-        logger.error("必須コメントRawを読み込めません。ファイル '{}'、原因: {}: {}".format(
-            e.filepath, type(e.cause).__name__, e.cause
-        ))
-        sys.exit(1)
+    except JSONInputError as error:
+        raise RuntimeError(
+            "必須コメントRawを読み込めません。ファイル '{}'、原因: {}: {}".format(
+                error.filepath, type(error.cause).__name__, error.cause
+            )
+        ) from error
 
-    # 返信Rawは任意。欠落・読み込み失敗・トップレベルnull時はインライン返信のみを使用する。
     replies_data = load_optional_reply_data(replies_json_path)
 
-    # 動画・チャンネル情報は任意。HTML生成で参照する内部構造が不正なら空情報として続行する。
+    # 任意メタデータの欠損と不正JSONは、ログで原因を区別して処理を継続する。
+    if not os.path.isfile(videos_json_path):
+        logger.warning("動画情報の保存データがありません: %s", videos_json_path)
     videos_data = validate_optional_metadata(
         load_optional_json_data(videos_json_path), "動画情報Raw"
     )
 
+    if not channel_json_path or not os.path.isfile(channel_json_path):
+        logger.warning("チャンネル情報の保存データがありません: %s", channel_json_path or "(ファイル名を特定できません)")
     channel_data = validate_optional_metadata(
         load_optional_json_data(channel_json_path) if channel_json_path else None,
         "チャンネル情報Raw"
@@ -721,51 +702,56 @@ def main():
 
     try:
         processed_comments = process_youtube_comments(comments_data, replies_data)
-    except ValueError as e:
+    except ValueError as error:
         if replies_data is not None:
-            logger.warning("返信Rawの構造が不正です: {}。返信Rawを除外し、インライン返信のみで再処理します。".format(e))
+            logger.warning(
+                "返信Rawの構造が不正です: %s。返信Rawを除外し、インライン返信のみで再処理します。",
+                error
+            )
             try:
                 processed_comments = process_youtube_comments(comments_data, None)
             except ValueError as comments_error:
-                logger.error("コメントRawデータの構造が不正です: {}".format(comments_error))
-                sys.exit(1)
+                raise RuntimeError("コメントRawデータの構造が不正です: {}".format(comments_error)) from comments_error
         else:
-            logger.error("コメントRawデータの構造が不正です: {}".format(e))
-            sys.exit(1)
+            raise RuntimeError("コメントRawデータの構造が不正です: {}".format(error)) from error
+
+    if template_to_use not in discover_template_names():
+        raise InputFileValidationError("選択されたテンプレートが見つかりません: {}".format(template_to_use))
+
+    generated_filepath = generate_html_page(
+        videos_data, processed_comments, channel_data,
+        template_to_use, "index.html", output_dir=selected_folder_path
+    )
+    if not generated_filepath:
+        raise RuntimeError("HTMLページの生成に失敗しました。")
+
+    target_static_dir = os.path.join(selected_folder_path, "static")
+    try:
+        logger.info("'%s' から '%s' へ静的ファイルを反映しています...", STATIC_DIR, target_static_dir)
+        sync_static_files(STATIC_DIR, target_static_dir)
+        logger.info("静的ファイルの反映が完了しました。")
+    except (OSError, shutil.Error) as error:
+        logger.error("静的ファイルの反映中に問題が発生しました: %s", error)
+        logger.warning("HTMLページの生成は成功しましたが、staticファイルの反映に問題が発生しました。")
+    return generated_filepath
 
 
+def discover_template_names() -> List[str]:
+    """templates直下にあるHTMLテンプレート名を返します。"""
+    if not os.path.isdir(TEMPLATES_DIR):
+        return []
+    return sorted(
+        name for name in os.listdir(TEMPLATES_DIR)
+        if name.lower().endswith(".html")
+        and os.path.isfile(os.path.join(TEMPLATES_DIR, name))
+    )
 
-    # 使用するテンプレートを指定 (例: 'pager-template.html' または 'example.html')
-    template_to_use = 'pager-template.html' 
-    output_html_filename = 'index.html'
 
-    # ユーザーの要求に応じて、example.htmlが存在すればそちらを優先的に使用
-    # example.htmlはbundledなのでBUNDLED_DATA_ROOT_DIRから探す
-    example_template_path = os.path.join(TEMPLATES_DIR, 'example.html')
-    if os.path.exists(example_template_path):
-        template_to_use = 'example.html'
-        logger.info(f"'{example_template_path}' が見つかったため、このテンプレートを使用します。")
-    else:
-        logger.info(f"'{example_template_path}' が見つかりません。デフォルトの '{template_to_use}' を使用します。")
+def main():
+    # GUIモジュールは起動時に読み込み、テスト時のmainモジュール依存を避ける。
+    import gui
+    gui.run_app()
 
-    # generate_html_page に選択されたフォルダパスを output_dir として渡す
-    generated_filepath = generate_html_page(videos_data, processed_comments, channel_data, template_to_use, output_html_filename, output_dir=selected_folder_path)
-
-    if generated_filepath:
-        logger.info(f"HTMLページが正常に生成されました: {generated_filepath}")
-
-        # 同梱staticを生成先へ同期し、利用者独自のファイルは保持する
-        target_static_dir = os.path.join(selected_folder_path, 'static')
-        try:
-            logger.info(f"'{STATIC_DIR}' から '{target_static_dir}' へ静的ファイルを反映しています...")
-            sync_static_files(STATIC_DIR, target_static_dir)
-            logger.info("静的ファイルの反映が完了しました。")
-        except (OSError, shutil.Error) as e:
-            logger.error(f"静的ファイルの反映中に問題が発生しました: {e}")
-            logger.warning("HTMLページの生成は成功しましたが、staticファイルの反映に問題が発生しました。既存ファイルは可能な限り保持しています。")
-    else:
-        logger.error("HTMLページの生成に失敗しました。")
-        sys.exit(1)
 
 if __name__ == '__main__':
     main()
