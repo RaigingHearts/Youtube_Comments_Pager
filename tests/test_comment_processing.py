@@ -513,6 +513,9 @@ class MainFolderProcessingTests(unittest.TestCase):
 
 
 class TemplateDiscoveryTests(unittest.TestCase):
+    VIDEO_ID = "9SAhwYXG4Uc"
+    FOLDER_NAME = "youtube_data_9SAhwYXG4Uc_2026-11-27_01_46_19"
+
     def test_discovers_only_top_level_html_templates_in_sorted_order(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             os.makedirs(os.path.join(temp_dir, "nested"))
