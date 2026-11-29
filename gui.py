@@ -15,6 +15,17 @@ except ImportError:
 logger = logging.getLogger(__name__)
 
 
+class WarningCollector(logging.Handler):
+    """Collect warnings produced during one GUI generation run."""
+
+    def __init__(self):
+        logging.Handler.__init__(self, level=logging.WARNING)
+        self.messages = []
+
+    def emit(self, record):
+        self.messages.append(self.format(record))
+
+
 def discover_templates():
     """Return top-level HTML templates and choose the standard one by default."""
     if not os.path.isdir(pager.TEMPLATES_DIR):
@@ -80,17 +91,37 @@ class PagerApplication:
             messagebox.showerror("ドロップ内容", "ドロップされたパスを読み取れませんでした。", parent=self.root)
             return "break"
         folders = []
+        ignored = []
         for path in dropped_paths:
             normalized = os.path.normpath(path.strip())
-            if os.path.isdir(normalized) and normalized not in folders:
-                folders.append(normalized)
+            if os.path.isdir(normalized):
+                if normalized not in folders:
+                    folders.append(normalized)
+            else:
+                ignored.append(path)
+
         if not folders:
-            messagebox.showerror("ドロップ内容", "フォルダをドロップしてください。", parent=self.root)
+            messagebox.showerror(
+                "ドロップ内容",
+                "有効なフォルダがありません。フォルダをドロップしてください。",
+                parent=self.root
+            )
         elif len(folders) == 1:
             self.folder_var.set(folders[0])
             self.status_var.set("選択: {}".format(folders[0]))
         else:
             self.choose_dropped_folder(folders)
+
+        if ignored:
+            details = "\n".join(ignored[:5])
+            if len(ignored) > 5:
+                details += "\nほか{}件".format(len(ignored) - 5)
+            messagebox.showwarning(
+                "一部のドロップ項目を除外しました",
+                "フォルダ以外、または存在しないパスは候補に含めませんでした。\n\n{}".format(details),
+                parent=self.root
+            )
+            self.status_var.set(self.status_var.get() + "（無効なドロップ項目を除外）")
         return "break"
 
     def choose_dropped_folder(self, folders):
@@ -148,6 +179,9 @@ class PagerApplication:
         self.generate_button.configure(state="disabled")
         self.status_var.set("HTMLを生成しています...")
         self.root.update_idletasks()
+        warning_collector = WarningCollector()
+        warning_collector.setFormatter(logging.Formatter("[%(levelname)s] %(message)s"))
+        pager.logger.addHandler(warning_collector)
         try:
             output = pager.generate_from_folder(folder, template)
         except Exception as error:
@@ -155,9 +189,25 @@ class PagerApplication:
             self.status_var.set("生成に失敗しました。ログを確認してください。")
             messagebox.showerror("HTML生成エラー", str(error), parent=self.root)
         else:
-            self.status_var.set("生成完了: {}".format(output))
-            messagebox.showinfo("HTML生成完了", "HTMLを生成しました。\n{}".format(output), parent=self.root)
+            if warning_collector.messages:
+                warnings = list(dict.fromkeys(warning_collector.messages))
+                warning_text = "\n".join(warnings[:8])
+                if len(warnings) > 8:
+                    warning_text += "\nほか{}件の警告".format(len(warnings) - 8)
+                self.status_var.set("生成完了（警告あり）: {}".format(output))
+                messagebox.showwarning(
+                    "HTML生成完了（一部情報に警告）",
+                    "HTMLは生成されましたが、一部情報に警告があります。\n\n{}\n\n出力: {}".format(
+                        warning_text, output
+                    ),
+                    parent=self.root
+                )
+            else:
+                self.status_var.set("生成完了: {}".format(output))
+                messagebox.showinfo("HTML生成完了", "HTMLを生成しました。\n{}".format(output), parent=self.root)
         finally:
+            pager.logger.removeHandler(warning_collector)
+            warning_collector.close()
             self.generate_button.configure(state="normal")
 
 
