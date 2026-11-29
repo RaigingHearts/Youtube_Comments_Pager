@@ -537,12 +537,14 @@ class MainFolderProcessingTests(unittest.TestCase):
             warning_collector.setFormatter(
                 logging.Formatter("[%(levelname)s] %(message)s")
             )
-            main.logger.addHandler(warning_collector)
             try:
                 with patch("main.TEMPLATES_DIR", templates):
                     with patch("main.generate_html_page", return_value=os.path.join(folder, "index.html")) as render:
                         with patch("main.sync_static_files"):
                             with self.assertLogs("main", level="WARNING") as captured:
+                                # assertLogs temporarily replaces logger handlers.
+                                # Attach the GUI collector after it has entered.
+                                main.logger.addHandler(warning_collector)
                                 output = main.generate_from_folder(folder, "pager-template.html")
             finally:
                 main.logger.removeHandler(warning_collector)
