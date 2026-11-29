@@ -541,5 +541,59 @@ class MainHtmlGenerationFailureTests(unittest.TestCase):
             self.assertEqual(raised.exception.code, 1)
 
 
+class MainHtmlEscapingTests(unittest.TestCase):
+    def _render(self, video_description, comment_text):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            templates_dir = os.path.join(temp_dir, "templates")
+            os.makedirs(templates_dir)
+            template_path = os.path.join(templates_dir, "pager-template.html")
+            with open(template_path, "w", encoding="utf-8") as file:
+                file.write(
+                    "{{ video.snippet.title }}|"
+                    "{{ video.snippet.description }}|"
+                    "{{ comments[0].textDisplay }}"
+                )
+            video = {
+                "items": [{
+                    "snippet": {
+                        "title": '<script>alert("title")</script>',
+                        "description": video_description,
+                    }
+                }]
+            }
+            comments = [{"textDisplay": comment_text}]
+            with patch("main.TEMPLATES_DIR", templates_dir):
+                output_path = main.generate_html_page(
+                    video, comments, {}, output_dir=temp_dir
+                )
+            self.assertIsNotNone(output_path)
+            with open(output_path, "r", encoding="utf-8") as file:
+                return file.read(), video
+
+    def test_escapes_video_and_comment_text_as_html(self):
+        rendered, _ = self._render(
+            '<script>alert("description")</script> & < >',
+            '<img src=x onerror="alert(1)"> &',
+        )
+        self.assertNotIn("<script>", rendered)
+        self.assertNotIn("<img", rendered)
+        self.assertIn("&lt;script&gt;", rendered)
+        self.assertIn("&lt;img", rendered)
+        self.assertIn("&amp;", rendered)
+        self.assertIn("&lt; &gt;", rendered)
+
+    def test_preserves_description_newlines_without_mutating_input(self):
+        description = "first line\nsecond line"
+        rendered, video = self._render(description, "comment")
+        self.assertIn("first line\nsecond line", rendered)
+        self.assertEqual(video["items"][0]["snippet"]["description"], description)
+        self.assertNotIn("<br>", rendered)
+
+    def test_escapes_quotes_in_text_context(self):
+        rendered, _ = self._render('say "hello" and \'goodbye\'', "comment")
+        self.assertIn("&#34;", rendered)
+        self.assertIn("&#39;", rendered)
+
+
 if __name__ == "__main__":
     unittest.main()
