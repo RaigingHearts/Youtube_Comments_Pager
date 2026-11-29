@@ -605,7 +605,7 @@ def process_youtube_comments(comments_data: Any, replies_data: Any = None) -> Li
 
     return processed_comments
 
-def generate_html_page(video_data: Dict, comments_data: List[Dict], channel_data: Dict, template_filename: str = 'pager-template.html', output_filename: str = 'index.html', output_dir: str = '', video_metadata_missing: bool = False, channel_metadata_missing: bool = False) -> Optional[str>:
+def generate_html_page(video_data: Dict, comments_data: List[Dict], channel_data: Dict, template_filename: str = 'pager-template.html', output_filename: str = 'index.html', output_dir: str = '', video_metadata_missing: bool = False, channel_metadata_missing: bool = False) -> Optional[str]:
     """
     Jinja2テンプレートを使用してHTMLページを生成します。
     output_dir に生成先を指定できるように変更。
@@ -716,13 +716,15 @@ def generate_from_folder(selected_folder_path: str, template_to_use: str) -> str
     replies_data = load_optional_reply_data(replies_json_path)
 
     # 任意メタデータの欠損と不正JSONは、ログで原因を区別して処理を継続する。
-    if not os.path.isfile(videos_json_path):
+    video_metadata_missing = not os.path.isfile(videos_json_path)
+    if video_metadata_missing:
         logger.warning("動画情報の保存データがありません: %s", videos_json_path)
     videos_data = validate_optional_metadata(
         load_optional_json_data(videos_json_path), "動画情報Raw"
     )
 
-    if not channel_json_path or not os.path.isfile(channel_json_path):
+    channel_metadata_missing = not channel_json_path or not os.path.isfile(channel_json_path)
+    if channel_metadata_missing:
         logger.warning("チャンネル情報の保存データがありません: %s", channel_json_path or "(ファイル名を特定できません)")
     channel_data = validate_optional_metadata(
         load_optional_json_data(channel_json_path) if channel_json_path else None,
@@ -749,7 +751,9 @@ def generate_from_folder(selected_folder_path: str, template_to_use: str) -> str
 
     generated_filepath = generate_html_page(
         videos_data, processed_comments, channel_data,
-        template_to_use, "index.html", output_dir=selected_folder_path
+        template_to_use, "index.html", output_dir=selected_folder_path,
+        video_metadata_missing=video_metadata_missing,
+        channel_metadata_missing=channel_metadata_missing
     )
     if not generated_filepath:
         raise RuntimeError("HTMLページの生成に失敗しました。")
