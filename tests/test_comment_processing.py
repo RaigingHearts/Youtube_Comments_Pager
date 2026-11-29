@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import tempfile
 import unittest
@@ -534,7 +535,7 @@ class MainFolderProcessingTests(unittest.TestCase):
 
             warning_collector = gui.WarningCollector()
             warning_collector.setFormatter(
-                __import__("logging").Formatter("[%(levelname)s] %(message)s")
+                logging.Formatter("[%(levelname)s] %(message)s")
             )
             main.logger.addHandler(warning_collector)
             try:
