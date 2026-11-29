@@ -23,7 +23,9 @@ class WarningCollector(logging.Handler):
         self.messages = []
 
     def emit(self, record):
-        self.messages.append(self.format(record))
+        message = record.getMessage()
+        if "動画情報" in message or "チャンネル情報" in message:
+            self.messages.append(self.format(record))
 
 
 def discover_templates():
