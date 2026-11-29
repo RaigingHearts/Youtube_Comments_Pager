@@ -544,6 +544,38 @@ class TemplateDiscoveryTests(unittest.TestCase):
                         main.generate_from_folder(folder, "pager-template.html")
 
 
+class StandardTemplateMissingMetadataTests(unittest.TestCase):
+    def test_missing_raw_files_show_explicit_messages(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output = main.generate_html_page(
+                {"items": []}, [], {"items": []},
+                template_filename="pager-template.html",
+                output_dir=temp_dir,
+                video_metadata_missing=True,
+                channel_metadata_missing=True,
+            )
+            self.assertIsNotNone(output)
+            with open(output, "r", encoding="utf-8") as file:
+                rendered = file.read()
+            self.assertIn("動画情報の保存データがありません", rendered)
+            self.assertIn("チャンネル情報の保存データがありません", rendered)
+
+    def test_missing_video_fields_use_placeholders(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            video = {"items": [{"snippet": {}}]}
+            output = main.generate_html_page(
+                video, [], {"items": []},
+                template_filename="pager-template.html",
+                output_dir=temp_dir,
+            )
+            self.assertIsNotNone(output)
+            with open(output, "r", encoding="utf-8") as file:
+                rendered = file.read()
+            self.assertIn("動画タイトルがありません", rendered)
+            self.assertIn("動画説明がありません", rendered)
+            self.assertIn("公開日時がありません", rendered)
+
+
 class MainHtmlEscapingTests(unittest.TestCase):
     def _render(self, video_description, comment_text):
         with tempfile.TemporaryDirectory() as temp_dir:
