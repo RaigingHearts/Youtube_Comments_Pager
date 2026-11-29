@@ -661,8 +661,8 @@ def generate_html_page(video_data: Dict, comments_data: List[Dict], channel_data
                         channel_high = channel_thumbnails.get('high')
                         if isinstance(channel_high, dict):
                             snippet['channelThumbnailUrl'] = channel_high.get('url', '')
-                    if not snippet.get('channelTitle'):
-                        snippet['channelTitle'] = channel_snippet.get('title', '不明なチャンネル')
+                    if snippet.get('channelTitle') == 'チャンネル名がありません':
+                        snippet['channelTitle'] = channel_snippet.get('title') or 'チャンネル名がありません'
 
         first_channel_item = None
         if channel_data and isinstance(channel_data.get('items'), list) and channel_data['items']:
