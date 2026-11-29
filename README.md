@@ -122,7 +122,7 @@ PyInstallerで生成された実行ファイルは、Python開発環境を起動
 以下は既存実行ファイルの起動・動作確認に使用するチェックリストであり、確認済みの結果を示すものではありません。Python版・既存実行ファイル版それぞれの実施結果は、Issue #8に記録します。
 
 * Python開発環境を起動せずに実行ファイルが起動すること。
-* 起動後に動画データフォルダ選択ダイアログが表示されること。
+* 起動後にメインウィンドウが表示され、参照ボタンまたは対応環境でのドラッグ＆ドロップから動画データフォルダを選択できること。
 * 外部の `templates`、`static` フォルダが所定の配置から利用されること。
 * 選択した動画データフォルダにHTMLが生成されること。
 
@@ -172,6 +172,8 @@ python -m unittest discover -s tests -t . -v
 
 
 **Issue #5対応テスト確認（2026-11-29）**: Jinja2のHTML自動エスケープ、動画説明・コメント等に含まれるHTML特殊文字のエスケープ、動画説明の改行保持、入力データの非変更を確認する回帰テストを追加しました。ユーザーのWindows 7 / Python 3.8.10環境で `python -m unittest discover -v` を実行し、**50件すべて成功（Ran 50 tests / OK）**を確認しました。GitHub ActionsではPR #19のHEAD `a00d594578193fb9e77e1839c328768ff5b06227` に対するrun #21、およびマージコミット `07b2c9dfba3dbbaea5886349ba85d486daeafb17` に対するmain push run #22がいずれも成功しました。
+
+**Issue #7対応テスト・統合確認（2026-11-29）**: GUIのRawデータフォルダ選択、複数フォルダ候補・混在ドロップ項目の警告、テンプレート候補の検出と選択、任意動画／チャンネルメタデータの欠落・不正・空データ表示、警告を伴うHTML生成を確認するテストを追加しました。ユーザーのWindows 7 / Python 3.8.10環境で `python -m unittest discover -v` を実行し、**59件すべて成功（Ran 59 tests / OK）**を確認しました。GitHub Actions PR run #40（ID `46255232113`）はPR HEAD `ef135282bd2094673c8946c04511f08484f8b665` に対してcompleted / success。マージコミット `ac1087b899e3337512cf57dd8baaa8398c6d1c79` に対するマージ後main push run（ID `46255999770`）もcompleted / success。第三者独立レビューは同一PR HEADを対象に実施し、Critical／High／Medium／Lowの新規指摘なし、以前のMedium指摘解消を確認しました。Windows 7でのユーザー実行結果はユーザー報告に基づく記録です。
 
 **追加テスト確認（2026-11-28）**: 第三者レビューのLow指摘に対応する動画ID不一致テスト、および外部返信Rawの同一返信IDが異なる親コメントに現れるケースの回帰テストを追加しました。Python 3.8のユーザー環境で再実行し、**17件すべて成功（Ran 17 tests / OK）**を確認しました。`test_exits_when_folder_and_video_info_filename_ids_mismatch` は動画ID不一致時に終了コード `1` で中断し、JSON読み込みへ進まないことを検証します。`test_duplicate_external_reply_id_keeps_first_parent_and_warns` は先出し親を保持し、後発親の重複を除外してWARNINGを出すことを検証します。
 
