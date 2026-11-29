@@ -24,7 +24,7 @@
 
 * Python 3.x  
 * pip (Pythonのパッケージインストーラ)  
-* 以下のPythonライブラリ: jinja2, tkinter (通常Pythonに標準で含まれていますが、システムによっては別途インストールが必要な場合があります)
+* 以下のPythonライブラリ: Jinja2、tkinterdnd2、tkinter (tkinterは通常Pythonに標準で含まれています。tkinterdnd2が利用できない場合も、参照ボタンでフォルダを選択できます)
 
 pip install -r requirements.txt  
 \# tkinter は通常Pythonに標準で含まれているため、別途インストールは不要です。  
