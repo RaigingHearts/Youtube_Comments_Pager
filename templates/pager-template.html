@@ -12,6 +12,19 @@
             <h1 class="header-title">YouTube コメントページ</h1>
         </header>
 
+        {% if video_metadata_missing %}
+        <section class="video-info-section">
+            <p class="metadata-missing">動画情報の保存データがありません</p>
+        </section>
+        {% elif video_metadata_error %}
+        <section class="video-info-section">
+            <p class="metadata-missing">動画情報の読み込みに失敗しました。詳細はログを確認してください。</p>
+        </section>
+        {% elif video_metadata_empty %}
+        <section class="video-info-section">
+            <p class="metadata-missing">動画情報の項目がありません（itemsが空です）。</p>
+        </section>
+        {% endif %}
         {% if video %}
         <section class="video-info-section">
             <div class="video-card">
@@ -42,6 +55,30 @@
                     <p>公開日時: {{ video.snippet.publishedAt }}</p>
                 </div>
                 </div>
+        </section>
+        {% endif %}
+
+        {% if channel_metadata_missing %}
+        <section class="channel-info-section">
+            <p class="metadata-missing">チャンネル情報の保存データがありません</p>
+        </section>
+        {% elif channel_metadata_error %}
+        <section class="channel-info-section">
+            <p class="metadata-missing">チャンネル情報の読み込みに失敗しました。詳細はログを確認してください。</p>
+        </section>
+        {% elif channel_metadata_empty %}
+        <section class="channel-info-section">
+            <p class="metadata-missing">チャンネル情報の項目がありません（itemsが空です）。</p>
+        </section>
+        {% elif channel %}
+        <section class="channel-info-section">
+            <h2>チャンネル情報</h2>
+            <div class="channel-card">
+                {% if channel.snippet.thumbnails and channel.snippet.thumbnails.high and channel.snippet.thumbnails.high.url %}
+                <img src="{{ channel.snippet.thumbnails.high.url }}" alt="チャンネルアイコン" class="channel-icon">
+                {% endif %}
+                <strong>{{ channel.snippet.title | default('チャンネル名がありません', true) }}</strong>
+            </div>
         </section>
         {% endif %}
 

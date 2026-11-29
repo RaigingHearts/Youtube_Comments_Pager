@@ -1,10 +1,13 @@
 import json
+import logging
 import os
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from types import SimpleNamespace
 
 import main
+import gui
 from main import get_video_id_from_data_folder, process_youtube_comments
 
 
@@ -78,7 +81,7 @@ class OptionalMetadataValidationTests(unittest.TestCase):
         malformed = {"items": [{"snippet": "unexpected string"}]}
         with self.assertLogs("main", level="WARNING") as captured:
             result = main.validate_optional_metadata(malformed, "動画情報Raw")
-        self.assertEqual(result, {"items": []})
+        self.assertIsNone(result)
         self.assertTrue(any("snippetがオブジェクトではありません" in message
                            for message in captured.output), captured.output)
 
@@ -88,7 +91,7 @@ class OptionalMetadataValidationTests(unittest.TestCase):
         }
         with self.assertLogs("main", level="WARNING") as captured:
             result = main.validate_optional_metadata(malformed, "チャンネル情報Raw")
-        self.assertEqual(result, {"items": []})
+        self.assertIsNone(result)
         self.assertTrue(any("thumbnails.high" in message for message in captured.output),
                         captured.output)
 
@@ -471,74 +474,236 @@ class RawInputFileDiscoveryTests(unittest.TestCase):
 
 
 
-class MainVideoIdValidationTests(unittest.TestCase):
-    def test_exits_when_folder_and_video_info_filename_ids_mismatch(self):
+class MainFolderProcessingTests(unittest.TestCase):
+    VIDEO_ID = "9SAhwYXG4Uc"
+    FOLDER_NAME = "youtube_data_9SAhwYXG4Uc_2026-11-27_01_46_19"
+
+    def test_rejects_invalid_folder_name_before_reading_files(self):
         with tempfile.TemporaryDirectory() as temp_dir:
-            folder_path = os.path.join(
-                temp_dir,
-                "youtube_data_9SAhwYXG4Uc_2026-11-27_01_46_19",
-            )
-            os.makedirs(folder_path)
-            mismatched_video_info = os.path.join(
-                folder_path,
-                "video_info_raw_AAAAAAAAAAA.json",
-            )
-            with open(mismatched_video_info, "w", encoding="utf-8"):
-                pass
+            with self.assertRaises(main.InputFileValidationError):
+                main.generate_from_folder(temp_dir, "pager-template.html")
 
-            with patch("main.tk.Tk"):
-                with patch(
-                    "main.filedialog.askdirectory",
-                    return_value=folder_path,
-                ):
-                    with patch("main.load_json_data") as load_json_data:
-                        with self.assertRaises(SystemExit) as raised:
-                            main.main()
-
-            self.assertEqual(raised.exception.code, 1)
-            load_json_data.assert_not_called()
-
-class MainRequiredInputTests(unittest.TestCase):
-    def test_exits_with_filename_and_cause_when_required_comments_file_is_missing(self):
+    def test_reports_missing_required_comments_raw(self):
         with tempfile.TemporaryDirectory() as temp_dir:
-            folder_path = os.path.join(
-                temp_dir,
-                "youtube_data_9SAhwYXG4Uc_2026-11-27_01_46_19",
-            )
-            os.makedirs(folder_path)
-            with patch("main.tk.Tk"):
-                with patch("main.filedialog.askdirectory", return_value=folder_path):
-                    with self.assertLogs("main", level="ERROR") as captured:
-                        with self.assertRaises(SystemExit) as raised:
-                            main.main()
-            self.assertEqual(raised.exception.code, 1)
-            self.assertTrue(any("comments_raw_9SAhwYXG4Uc.json" in message
-                                and "FileNotFoundError" in message
-                                for message in captured.output), captured.output)
+            folder = os.path.join(temp_dir, self.FOLDER_NAME)
+            os.makedirs(folder)
+            with self.assertRaisesRegex(RuntimeError, "comments_raw_9SAhwYXG4Uc.json"):
+                main.generate_from_folder(folder, "pager-template.html")
 
-
-class MainHtmlGenerationFailureTests(unittest.TestCase):
-    def test_exits_nonzero_when_html_generation_fails(self):
+    def test_generates_even_when_optional_video_and_channel_raw_are_absent(self):
         with tempfile.TemporaryDirectory() as temp_dir:
-            folder_path = os.path.join(
-                temp_dir,
-                "youtube_data_9SAhwYXG4Uc_2026-11-27_01_46_19",
-            )
-            os.makedirs(folder_path)
-            comments_path = os.path.join(folder_path, "comments_raw_9SAhwYXG4Uc.json")
-            video_path = os.path.join(folder_path, "video_info_raw_9SAhwYXG4Uc.json")
-            with open(comments_path, "w", encoding="utf-8") as file:
+            folder = os.path.join(temp_dir, self.FOLDER_NAME)
+            templates = os.path.join(temp_dir, "templates")
+            os.makedirs(folder)
+            os.makedirs(templates)
+            with open(os.path.join(folder, "comments_raw_{}.json".format(self.VIDEO_ID)),
+                      "w", encoding="utf-8") as file:
                 file.write("[]")
-            with open(video_path, "w", encoding="utf-8") as file:
+            with open(os.path.join(templates, "pager-template.html"), "w", encoding="utf-8") as file:
+                file.write("template")
+
+            with patch("main.TEMPLATES_DIR", templates):
+                with patch("main.generate_html_page", return_value=os.path.join(folder, "index.html")) as render:
+                    with patch("main.sync_static_files"):
+                        with self.assertLogs("main", level="WARNING") as captured:
+                            output = main.generate_from_folder(folder, "pager-template.html")
+
+            self.assertEqual(output, os.path.join(folder, "index.html"))
+            self.assertTrue(any("動画情報の保存データがありません" in line for line in captured.output))
+            self.assertTrue(any("チャンネル情報の保存データがありません" in line for line in captured.output))
+            render.assert_called_once()
+
+
+
+    def test_invalid_video_json_and_empty_channel_items_are_reported(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            folder = os.path.join(temp_dir, self.FOLDER_NAME)
+            templates = os.path.join(temp_dir, "templates")
+            os.makedirs(folder)
+            os.makedirs(templates)
+            with open(os.path.join(folder, "comments_raw_{}.json".format(self.VIDEO_ID)),
+                      "w", encoding="utf-8") as file:
+                file.write("[]")
+            with open(os.path.join(folder, "video_info_raw_{}.json".format(self.VIDEO_ID)),
+                      "w", encoding="utf-8") as file:
+                file.write("{invalid")
+            with open(os.path.join(folder, "channel_info_raw_UCabcdefghijklmnopqrstuv.json"),
+                      "w", encoding="utf-8") as file:
                 file.write('{"items": []}')
+            with open(os.path.join(templates, "pager-template.html"), "w", encoding="utf-8") as file:
+                file.write("template")
 
-            with patch("main.tk.Tk"):
-                with patch("main.filedialog.askdirectory", return_value=folder_path):
-                    with patch("main.generate_html_page", return_value=None):
-                        with self.assertRaises(SystemExit) as raised:
-                            main.main()
+            warning_collector = gui.WarningCollector()
+            warning_collector.setFormatter(
+                logging.Formatter("[%(levelname)s] %(message)s")
+            )
+            try:
+                with patch("main.TEMPLATES_DIR", templates):
+                    with patch("main.generate_html_page", return_value=os.path.join(folder, "index.html")) as render:
+                        with patch("main.sync_static_files"):
+                            with self.assertLogs("main", level="WARNING") as captured:
+                                # assertLogs temporarily replaces logger handlers.
+                                # Attach the GUI collector after it has entered.
+                                main.logger.addHandler(warning_collector)
+                                output = main.generate_from_folder(folder, "pager-template.html")
+            finally:
+                main.logger.removeHandler(warning_collector)
+                warning_collector.close()
 
-            self.assertEqual(raised.exception.code, 1)
+            self.assertEqual(output, os.path.join(folder, "index.html"))
+            self.assertTrue(any("JSONDecodeError" in line for line in captured.output))
+            self.assertTrue(any("itemsがリストではありません" in line for line in captured.output))
+            self.assertTrue(
+                any("動画情報RawのJSONを利用できません" in message
+                    for message in warning_collector.messages),
+                warning_collector.messages,
+            )
+            kwargs = render.call_args.kwargs
+            self.assertTrue(kwargs["video_metadata_error"])
+            self.assertFalse(kwargs["video_metadata_empty"])
+            self.assertFalse(kwargs["channel_metadata_error"])
+            self.assertTrue(kwargs["channel_metadata_empty"])
+class TemplateDiscoveryTests(unittest.TestCase):
+    VIDEO_ID = "9SAhwYXG4Uc"
+    FOLDER_NAME = "youtube_data_9SAhwYXG4Uc_2026-11-27_01_46_19"
+
+    def test_discovers_only_top_level_html_templates_in_sorted_order(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            os.makedirs(os.path.join(temp_dir, "nested"))
+            for filename in ("z.html", "pager-template.html", "notes.txt"):
+                with open(os.path.join(temp_dir, filename), "w", encoding="utf-8") as file:
+                    file.write("")
+            with open(os.path.join(temp_dir, "nested", "nested.html"), "w", encoding="utf-8") as file:
+                file.write("")
+            with patch("main.TEMPLATES_DIR", temp_dir):
+                self.assertEqual(
+                    main.discover_template_names(),
+                    ["pager-template.html", "z.html"]
+                )
+
+    def test_html_generation_failure_is_reported_to_gui_caller(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            folder = os.path.join(temp_dir, self.FOLDER_NAME)
+            templates = os.path.join(temp_dir, "templates")
+            os.makedirs(folder)
+            os.makedirs(templates)
+            with open(os.path.join(folder, "comments_raw_{}.json".format(self.VIDEO_ID)),
+                      "w", encoding="utf-8") as file:
+                file.write("[]")
+            with open(os.path.join(templates, "pager-template.html"), "w", encoding="utf-8") as file:
+                file.write("template")
+            with patch("main.TEMPLATES_DIR", templates):
+                with patch("main.generate_html_page", return_value=None):
+                    with self.assertRaisesRegex(RuntimeError, "HTMLページの生成に失敗"):
+                        main.generate_from_folder(folder, "pager-template.html")
+
+
+class StandardTemplateMissingMetadataTests(unittest.TestCase):
+    def test_missing_raw_files_show_explicit_messages(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output = main.generate_html_page(
+                {"items": []}, [], {"items": []},
+                template_filename="pager-template.html",
+                output_dir=temp_dir,
+                video_metadata_missing=True,
+                channel_metadata_missing=True,
+            )
+            self.assertIsNotNone(output)
+            with open(output, "r", encoding="utf-8") as file:
+                rendered = file.read()
+            self.assertIn("動画情報の保存データがありません", rendered)
+            self.assertIn("チャンネル情報の保存データがありません", rendered)
+
+    def test_missing_video_fields_use_placeholders(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            video = {"items": [{"snippet": {}}]}
+            output = main.generate_html_page(
+                video, [], {"items": []},
+                template_filename="pager-template.html",
+                output_dir=temp_dir,
+            )
+            self.assertIsNotNone(output)
+            with open(output, "r", encoding="utf-8") as file:
+                rendered = file.read()
+            self.assertIn("動画タイトルがありません", rendered)
+            self.assertIn("動画説明がありません", rendered)
+            self.assertIn("公開日時がありません", rendered)
+
+    def test_empty_and_invalid_metadata_have_visible_status(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output = main.generate_html_page(
+                {"items": []}, [], {"items": []},
+                template_filename="pager-template.html",
+                output_dir=temp_dir,
+                video_metadata_error=True,
+                channel_metadata_empty=True,
+            )
+            self.assertIsNotNone(output)
+            with open(output, "r", encoding="utf-8") as file:
+                rendered = file.read()
+            self.assertIn("動画情報の読み込みに失敗しました", rendered)
+            self.assertIn("チャンネル情報の項目がありません", rendered)
+
+    def test_channel_item_without_snippet_shows_placeholder(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output = main.generate_html_page(
+                {"items": []}, [], {"items": [{}]},
+                template_filename="pager-template.html",
+                output_dir=temp_dir,
+            )
+            self.assertIsNotNone(output)
+            with open(output, "r", encoding="utf-8") as file:
+                rendered = file.read()
+            self.assertIn("チャンネル名がありません", rendered)
+
+
+class GuiWarningHandlingTests(unittest.TestCase):
+    def test_mixed_folder_and_file_drop_warns_about_ignored_item(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            folder = os.path.join(temp_dir, "raw-folder")
+            os.makedirs(folder)
+            dropped_file = os.path.join(temp_dir, "ignored.txt")
+            with open(dropped_file, "w", encoding="utf-8") as file:
+                file.write("ignored")
+
+            app = gui.PagerApplication.__new__(gui.PagerApplication)
+            app.root = Mock()
+            app.root.tk.splitlist.return_value = [folder, dropped_file]
+            app.folder_var = Mock()
+            app.status_var = Mock()
+            app.status_var.get.return_value = "選択: {}".format(folder)
+
+            with patch("gui.messagebox.showwarning") as warning:
+                result = app.handle_drop(SimpleNamespace(data="drop-data"))
+
+            self.assertEqual(result, "break")
+            app.folder_var.set.assert_called_once_with(folder)
+            warning.assert_called_once()
+            self.assertIn("ignored.txt", warning.call_args.args[1])
+
+    def test_generation_warning_is_shown_even_when_html_is_created(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app = gui.PagerApplication.__new__(gui.PagerApplication)
+            app.root = Mock()
+            app.folder_var = Mock()
+            app.folder_var.get.return_value = folder
+            app.template_var = Mock()
+            app.template_var.get.return_value = "pager-template.html"
+            app.generate_button = Mock()
+            app.status_var = Mock()
+
+            def generate_with_warning(*args):
+                gui.pager.logger.warning("動画情報Rawの読み込みに失敗しました")
+                return os.path.join(folder, "index.html")
+
+            with patch("gui.pager.generate_from_folder", side_effect=generate_with_warning):
+                with patch("gui.messagebox.showwarning") as warning:
+                    with patch("gui.messagebox.showinfo") as info:
+                        app.generate_html()
+
+            warning.assert_called_once()
+            info.assert_not_called()
+            self.assertIn("警告あり", app.status_var.set.call_args.args[0])
 
 
 class MainHtmlEscapingTests(unittest.TestCase):
