@@ -6,6 +6,12 @@ from tkinter import filedialog, messagebox, ttk
 
 import main as pager
 
+try:
+    from tkinterdnd2 import DND_FILES, TkinterDnD
+except ImportError:
+    DND_FILES = None
+    TkinterDnD = None
+
 logger = logging.getLogger(__name__)
 
 
@@ -36,6 +42,9 @@ class PagerApplication:
         ttk.Label(outer, text="動画データフォルダ").grid(row=0, column=0, sticky="w")
         path_entry = ttk.Entry(outer, textvariable=self.folder_var)
         path_entry.grid(row=1, column=0, sticky="ew", padx=(0, 8), pady=(6, 12))
+        if DND_FILES is not None:
+            path_entry.drop_target_register(DND_FILES)
+            path_entry.dnd_bind("<<Drop>>", self.handle_drop)
         ttk.Button(outer, text="参照...", command=self.browse_folder).grid(
             row=1, column=1, sticky="ew", pady=(6, 12)
         )
@@ -52,6 +61,8 @@ class PagerApplication:
         else:
             self.template_combo.configure(state="disabled")
             self.status_var.set("templatesフォルダにHTMLテンプレートがありません。")
+        if DND_FILES is None:
+            self.status_var.set(self.status_var.get() + "（ドラッグ＆ドロップは未導入のため、参照ボタンを使用してください。）")
 
         ttk.Label(outer, textvariable=self.status_var, wraplength=520).grid(
             row=4, column=0, columnspan=2, sticky="w", pady=(0, 12)
@@ -61,6 +72,56 @@ class PagerApplication:
         )
         self.generate_button.grid(row=5, column=0, columnspan=2, sticky="e")
         outer.columnconfigure(0, weight=1)
+
+    def handle_drop(self, event):
+        try:
+            dropped_paths = self.root.tk.splitlist(event.data)
+        except tk.TclError:
+            messagebox.showerror("ドロップ内容", "ドロップされたパスを読み取れませんでした。", parent=self.root)
+            return "break"
+        folders = []
+        for path in dropped_paths:
+            normalized = os.path.normpath(path.strip())
+            if os.path.isdir(normalized) and normalized not in folders:
+                folders.append(normalized)
+        if not folders:
+            messagebox.showerror("ドロップ内容", "フォルダをドロップしてください。", parent=self.root)
+        elif len(folders) == 1:
+            self.folder_var.set(folders[0])
+            self.status_var.set("選択: {}".format(folders[0]))
+        else:
+            self.choose_dropped_folder(folders)
+        return "break"
+
+    def choose_dropped_folder(self, folders):
+        dialog = tk.Toplevel(self.root)
+        dialog.title("フォルダを選択")
+        dialog.transient(self.root)
+        dialog.grab_set()
+        ttk.Label(dialog, text="ドロップされたフォルダが複数あります。使用するフォルダを選択してください。").pack(
+            fill=tk.X, padx=12, pady=(12, 6)
+        )
+        listbox = tk.Listbox(dialog, width=90, height=min(8, len(folders)))
+        listbox.pack(fill=tk.BOTH, expand=True, padx=12, pady=6)
+        for folder in folders:
+            listbox.insert(tk.END, folder)
+        listbox.selection_set(0)
+
+        def accept(event=None):
+            selection = listbox.curselection()
+            if selection:
+                selected = folders[selection[0]]
+                self.folder_var.set(selected)
+                self.status_var.set("選択: {}".format(selected))
+                dialog.destroy()
+
+        buttons = ttk.Frame(dialog)
+        buttons.pack(fill=tk.X, padx=12, pady=(6, 12))
+        ttk.Button(buttons, text="選択", command=accept).pack(side=tk.RIGHT)
+        ttk.Button(buttons, text="キャンセル", command=dialog.destroy).pack(side=tk.RIGHT, padx=(0, 8))
+        listbox.bind("<Double-Button-1>", accept)
+        dialog.protocol("WM_DELETE_WINDOW", dialog.destroy)
+        dialog.wait_window()
 
     def browse_folder(self):
         initial = self.folder_var.get().strip()
@@ -102,6 +163,6 @@ class PagerApplication:
 
 def run_app():
     logging.basicConfig(level=logging.INFO, format="[%(levelname)s] %(message)s")
-    root = tk.Tk()
+    root = TkinterDnD.Tk() if TkinterDnD is not None else tk.Tk()
     PagerApplication(root)
     root.mainloop()
