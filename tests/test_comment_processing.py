@@ -134,6 +134,37 @@ class DataFolderNameTests(unittest.TestCase):
             )
         )
 
+    def test_rejects_folder_name_with_out_of_range_month_and_day(self):
+        self.assertIsNone(
+            get_video_id_from_data_folder(
+                "youtube_data_9SAhwYXG4Uc_2026-99-99_12_00_00"
+            )
+        )
+
+    def test_rejects_nonexistent_calendar_date(self):
+        self.assertIsNone(
+            get_video_id_from_data_folder(
+                "youtube_data_9SAhwYXG4Uc_2026-02-31_12_00_00"
+            )
+        )
+
+    def test_accepts_valid_leap_day(self):
+        self.assertEqual(
+            get_video_id_from_data_folder(
+                "youtube_data_9SAhwYXG4Uc_2024-02-29_12_00_00"
+            ),
+            "9SAhwYXG4Uc",
+        )
+
+    def test_rejects_out_of_range_time_components(self):
+        for timestamp in ("25_00_00", "12_61_00", "12_00_61"):
+            with self.subTest(timestamp=timestamp):
+                self.assertIsNone(
+                    get_video_id_from_data_folder(
+                        "youtube_data_9SAhwYXG4Uc_2026-11-27_{}".format(timestamp)
+                    )
+                )
+
 
 
 class ProcessYoutubeCommentsTests(unittest.TestCase):

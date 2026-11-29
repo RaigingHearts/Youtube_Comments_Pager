@@ -1,4 +1,5 @@
 # youtube-comments-pager/main.py # コピーペースト作業での識別用、除去しないように。
+import datetime
 import json
 import logging
 import os
@@ -232,11 +233,26 @@ def get_video_id_from_data_folder(folder_name: str) -> Optional[str]:
     データフォルダ名から動画IDを取得します。
     現行scraperの日時付き形式と、旧日付のみの形式を受け付けます。
     """
-    match = re.match(
-        r"^youtube_data_([a-zA-Z0-9_-]{11})_(\d{4}-\d{2}-\d{2})(?:_(\d{2})_(\d{2})_(\d{2}))?$",
+    match = re.fullmatch(
+        r"youtube_data_([a-zA-Z0-9_-]{11})_(\d{4}-\d{2}-\d{2})(?:_(\d{2})_(\d{2})_(\d{2}))?",
         folder_name
     )
-    return match.group(1) if match else None
+    if not match:
+        return None
+
+    try:
+        datetime.datetime.strptime(match.group(2), "%Y-%m-%d")
+        if match.group(3) is not None:
+            hour, minute, second = (
+                int(match.group(3)),
+                int(match.group(4)),
+                int(match.group(5)),
+            )
+            datetime.time(hour, minute, second)
+    except ValueError:
+        return None
+
+    return match.group(1)
 
 
 class InputFileValidationError(ValueError):
