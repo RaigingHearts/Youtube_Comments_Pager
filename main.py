@@ -605,7 +605,7 @@ def process_youtube_comments(comments_data: Any, replies_data: Any = None) -> Li
 
     return processed_comments
 
-def generate_html_page(video_data: Dict, comments_data: List[Dict], channel_data: Dict, template_filename: str = 'pager-template.html', output_filename: str = 'index.html', output_dir: str = '') -> Optional[str]:
+def generate_html_page(video_data: Dict, comments_data: List[Dict], channel_data: Dict, template_filename: str = 'pager-template.html', output_filename: str = 'index.html', output_dir: str = '', video_metadata_missing: bool = False, channel_metadata_missing: bool = False) -> Optional[str>:
     """
     Jinja2テンプレートを使用してHTMLページを生成します。
     output_dir に生成先を指定できるように変更。
@@ -621,29 +621,58 @@ def generate_html_page(video_data: Dict, comments_data: List[Dict], channel_data
         
         env.globals['static_url'] = static_url
 
-        # Safely get the first video item and its snippet
+        # 任意メタデータが欠けても標準テンプレートの参照先を安全な値で補う。
         first_video_item = None
-        if video_data and 'items' in video_data and video_data['items']: # 'items'が存在し、かつ空でないことを確認
-            first_video_item = video_data['items'][0]
-        
-        if first_video_item and 'snippet' in first_video_item:
-            # HTMLエスケープはJinja2に任せ、元の説明文を変更せずに渡す。
+        if video_data and isinstance(video_data.get('items'), list) and video_data['items']:
+            candidate = video_data['items'][0]
+            if isinstance(candidate, dict):
+                first_video_item = candidate
 
-            # チャンネルアイコンのURLを動画データに追加
-            if channel_data and 'items' in channel_data and channel_data['items']:
-                channel_snippet = channel_data['items'][0].get('snippet')
-                if channel_snippet:
-                    if 'thumbnails' in channel_snippet and 'high' in channel_snippet['thumbnails']:
-                        first_video_item['snippet']['channelThumbnailUrl'] = channel_snippet['thumbnails']['high'].get('url')
-                    # channelTitleがvideo_dataにない場合、channel_dataから取得
-                    if 'channelTitle' not in first_video_item['snippet']:
-                        first_video_item['snippet']['channelTitle'] = channel_snippet.get('title', '不明なチャンネル')
+        if first_video_item is not None:
+            snippet = first_video_item.get('snippet')
+            if not isinstance(snippet, dict):
+                snippet = {}
+                first_video_item['snippet'] = snippet
+            snippet.setdefault('title', '動画タイトルがありません')
+            snippet.setdefault('channelTitle', '不明なチャンネル')
+            snippet.setdefault('channelThumbnailUrl', '')
+            snippet.setdefault('description', '動画説明がありません')
+            snippet.setdefault('publishedAt', '公開日時がありません')
+            thumbnails = snippet.get('thumbnails')
+            if not isinstance(thumbnails, dict):
+                thumbnails = {}
+                snippet['thumbnails'] = thumbnails
+            high = thumbnails.get('high')
+            if not isinstance(high, dict):
+                high = {}
+                thumbnails['high'] = high
+            high.setdefault('url', '')
+
+            if channel_data and isinstance(channel_data.get('items'), list) and channel_data['items']:
+                channel_item = channel_data['items'][0]
+                channel_snippet = channel_item.get('snippet') if isinstance(channel_item, dict) else None
+                if isinstance(channel_snippet, dict):
+                    channel_thumbnails = channel_snippet.get('thumbnails')
+                    if isinstance(channel_thumbnails, dict):
+                        channel_high = channel_thumbnails.get('high')
+                        if isinstance(channel_high, dict):
+                            snippet['channelThumbnailUrl'] = channel_high.get('url', '')
+                    if not snippet.get('channelTitle'):
+                        snippet['channelTitle'] = channel_snippet.get('title', '不明なチャンネル')
+
+        first_channel_item = None
+        if channel_data and isinstance(channel_data.get('items'), list) and channel_data['items']:
+            if isinstance(channel_data['items'][0], dict):
+                first_channel_item = channel_data['items'][0]
 
 
         # テンプレートレンダリング
         rendered_html = template.render(
-            video=first_video_item, # 安全に取得した最初の動画アイテムを渡す
-            comments=comments_data # 処理済みのコメントデータを渡す
+            video=first_video_item,
+            channel=first_channel_item,
+            comments=comments_data,
+            video_metadata_missing=video_metadata_missing,
+            channel_metadata_missing=channel_metadata_missing
         )
 
         output_filepath = os.path.join(output_dir, output_filename) # output_dirを使用
