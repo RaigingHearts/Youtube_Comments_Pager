@@ -285,7 +285,7 @@ def discover_raw_input_files(folder_path: str, folder_video_id: str) -> Dict[str
     channel_candidate = _find_single_raw_candidate(
         folder_path,
         "channel_info_raw_",
-        r"^channel_info_raw_([a-zA-Z0-9_-]+)\.json$",
+        r"^channel_info_raw_(UC[a-zA-Z0-9_-]{22})\.json$",
         "チャンネル情報Raw",
     )
     comments_candidate = _find_single_raw_candidate(
