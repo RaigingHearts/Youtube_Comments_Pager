@@ -418,8 +418,8 @@ class RawInputFileDiscoveryTests(unittest.TestCase):
 
     def test_rejects_multiple_channel_info_candidates(self):
         folder_path = self.make_folder()
-        self.add_file("channel_info_raw_UCabcdefghijk.json")
-        self.add_file("channel_info_raw_UCmnopqrstuvw.json")
+        self.add_file("channel_info_raw_UCabcdefghijklmnopqrstuv.json")
+        self.add_file("channel_info_raw_UCabcdefghijklmnopqrstuw.json")
 
         with self.assertRaisesRegex(main.InputFileValidationError, "複数"):
             main.discover_raw_input_files(folder_path, self.VIDEO_ID)
@@ -430,6 +430,14 @@ class RawInputFileDiscoveryTests(unittest.TestCase):
 
         with self.assertRaisesRegex(main.InputFileValidationError, "判定できません"):
             main.discover_raw_input_files(folder_path, self.VIDEO_ID)
+
+    def test_rejects_channel_info_filename_with_invalid_id_length(self):
+        folder_path = self.make_folder()
+        self.add_file("channel_info_raw_UCshort.json")
+
+        with self.assertRaisesRegex(main.InputFileValidationError, "判定できません"):
+            main.discover_raw_input_files(folder_path, self.VIDEO_ID)
+
 
 
 class MainVideoIdValidationTests(unittest.TestCase):
