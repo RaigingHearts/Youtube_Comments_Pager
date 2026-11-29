@@ -532,15 +532,29 @@ class MainFolderProcessingTests(unittest.TestCase):
             with open(os.path.join(templates, "pager-template.html"), "w", encoding="utf-8") as file:
                 file.write("template")
 
-            with patch("main.TEMPLATES_DIR", templates):
-                with patch("main.generate_html_page", return_value=os.path.join(folder, "index.html")) as render:
-                    with patch("main.sync_static_files"):
-                        with self.assertLogs("main", level="WARNING") as captured:
-                            output = main.generate_from_folder(folder, "pager-template.html")
+            warning_collector = gui.WarningCollector()
+            warning_collector.setFormatter(
+                __import__("logging").Formatter("[%(levelname)s] %(message)s")
+            )
+            main.logger.addHandler(warning_collector)
+            try:
+                with patch("main.TEMPLATES_DIR", templates):
+                    with patch("main.generate_html_page", return_value=os.path.join(folder, "index.html")) as render:
+                        with patch("main.sync_static_files"):
+                            with self.assertLogs("main", level="WARNING") as captured:
+                                output = main.generate_from_folder(folder, "pager-template.html")
+            finally:
+                main.logger.removeHandler(warning_collector)
+                warning_collector.close()
 
             self.assertEqual(output, os.path.join(folder, "index.html"))
             self.assertTrue(any("JSONDecodeError" in line for line in captured.output))
             self.assertTrue(any("itemsがリストではありません" in line for line in captured.output))
+            self.assertTrue(
+                any("動画情報RawのJSONを利用できません" in message
+                    for message in warning_collector.messages),
+                warning_collector.messages,
+            )
             kwargs = render.call_args.kwargs
             self.assertTrue(kwargs["video_metadata_error"])
             self.assertFalse(kwargs["video_metadata_empty"])
