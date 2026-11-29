@@ -6,7 +6,7 @@
 
 生成されるHTMLページは表示専用であり、コメントの投稿機能やインタラクティブな要素は含まれません。
 
-**バージョン**: 1.1.3
+**バージョン**: 1.1.4
 
 ## **2\. 機能**
 
@@ -162,6 +162,10 @@ python -m unittest discover -s tests -t . -v
 **PR #13 初回確認（2026-11-28）**: リンク／ジャンクション対策を追加する前の作業ブランチで、ユーザーのWindows環境にて**22件すべて成功（Ran 22 tests / OK）**を確認しました。リンク／ジャンクション回帰テスト追加後、2026-11-28にユーザーのWindows環境で再実行し、**24件すべて成功（Ran 24 tests / OK）**を確認しました。今回追加した走査エラー回帰テストを含む最新版でも、2026-11-28にユーザーのWindows環境で再実行し、**25件すべて成功（Ran 25 tests / OK）**を確認しました。
 
 **Issue #4対応テスト確認（2026-11-29）**: フォルダ名の実在日付・時刻、動画IDとRawファイル名の整合、候補ファイルの曖昧性・不正形式、チャンネルID形式などの回帰テストを追加しました。ユーザーのWindows 7 / Python 3.8.10環境で `python -m unittest discover -v` を実行し、**47件すべて成功（Ran 47 tests / OK）**を確認しました。GitHub ActionsでもPR HEAD `94c96f609015e0aad24eb1344ed5cf39fba8c6a9` およびマージ後main HEAD `7655333a9f539095c92009d319d0584a0a3e0eb5` のテストが成功しました。
+
+
+
+**Issue #5対応テスト確認（2026-11-29）**: Jinja2のHTML自動エスケープ、動画説明・コメント等に含まれるHTML特殊文字のエスケープ、動画説明の改行保持、入力データの非変更を確認する回帰テストを追加しました。ユーザーのWindows 7 / Python 3.8.10環境で `python -m unittest discover -v` を実行し、**50件すべて成功（Ran 50 tests / OK）**を確認しました。GitHub ActionsではPR #19のHEAD `a00d594578193fb9e77e1839c328768ff5b06227` に対するrun #21、およびマージコミット `07b2c9dfba3dbbaea5886349ba85d486daeafb17` に対するmain push run #22がいずれも成功しました。
 
 **追加テスト確認（2026-11-28）**: 第三者レビューのLow指摘に対応する動画ID不一致テスト、および外部返信Rawの同一返信IDが異なる親コメントに現れるケースの回帰テストを追加しました。Python 3.8のユーザー環境で再実行し、**17件すべて成功（Ran 17 tests / OK）**を確認しました。`test_exits_when_folder_and_video_info_filename_ids_mismatch` は動画ID不一致時に終了コード `1` で中断し、JSON読み込みへ進まないことを検証します。`test_duplicate_external_reply_id_keeps_first_parent_and_warns` は先出し親を保持し、後発親の重複を除外してWARNINGを出すことを検証します。
 
