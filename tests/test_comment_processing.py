@@ -127,6 +127,14 @@ class DataFolderNameTests(unittest.TestCase):
     def test_rejects_invalid_folder_name(self):
         self.assertIsNone(get_video_id_from_data_folder("youtube_data_invalid_2026-11-27"))
 
+    def test_rejects_folder_name_with_trailing_text(self):
+        self.assertIsNone(
+            get_video_id_from_data_folder(
+                "youtube_data_9SAhwYXG4Uc_2026-11-27_extra"
+            )
+        )
+
+
 
 class ProcessYoutubeCommentsTests(unittest.TestCase):
     def test_reads_all_thread_pages_and_all_reply_pages_by_parent_id(self):
@@ -339,6 +347,89 @@ class ExternalReplyCrossParentDedupTests(unittest.TestCase):
                 for message in captured.output),
             captured.output,
         )
+
+
+class RawInputFileDiscoveryTests(unittest.TestCase):
+    VIDEO_ID = "9SAhwYXG4Uc"
+
+    def make_folder(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.folder_path = os.path.join(
+            self.temp_dir.name,
+            "youtube_data_{}_2026-11-27_01_46_19".format(self.VIDEO_ID),
+        )
+        os.makedirs(self.folder_path)
+        return self.folder_path
+
+    def add_file(self, filename):
+        path = os.path.join(self.folder_path, filename)
+        with open(path, "w", encoding="utf-8"):
+            pass
+        return path
+
+    def tearDown(self):
+        if hasattr(self, "temp_dir"):
+            self.temp_dir.cleanup()
+
+    def test_uses_folder_id_when_video_info_is_missing(self):
+        folder_path = self.make_folder()
+        self.add_file("comments_raw_{}.json".format(self.VIDEO_ID))
+
+        paths = main.discover_raw_input_files(folder_path, self.VIDEO_ID)
+
+        self.assertEqual(
+            paths["video"],
+            os.path.join(folder_path, "video_info_raw_{}.json".format(self.VIDEO_ID)),
+        )
+        self.assertEqual(
+            paths["comments"],
+            os.path.join(folder_path, "comments_raw_{}.json".format(self.VIDEO_ID)),
+        )
+
+    def test_rejects_multiple_video_info_candidates(self):
+        folder_path = self.make_folder()
+        self.add_file("video_info_raw_{}.json".format(self.VIDEO_ID))
+        self.add_file("video_info_raw_AAAAAAAAAAA.json")
+
+        with self.assertRaisesRegex(main.InputFileValidationError, "複数"):
+            main.discover_raw_input_files(folder_path, self.VIDEO_ID)
+
+    def test_rejects_malformed_video_info_filename(self):
+        folder_path = self.make_folder()
+        self.add_file("video_info_raw_short.json")
+
+        with self.assertRaisesRegex(main.InputFileValidationError, "判定できません"):
+            main.discover_raw_input_files(folder_path, self.VIDEO_ID)
+
+    def test_rejects_comments_filename_id_mismatch(self):
+        folder_path = self.make_folder()
+        self.add_file("comments_raw_AAAAAAAAAAA.json")
+
+        with self.assertRaisesRegex(main.InputFileValidationError, "コメントRaw"):
+            main.discover_raw_input_files(folder_path, self.VIDEO_ID)
+
+    def test_rejects_multiple_comments_candidates(self):
+        folder_path = self.make_folder()
+        self.add_file("comments_raw_{}.json".format(self.VIDEO_ID))
+        self.add_file("comments_raw_AAAAAAAAAAA.json")
+
+        with self.assertRaisesRegex(main.InputFileValidationError, "複数"):
+            main.discover_raw_input_files(folder_path, self.VIDEO_ID)
+
+    def test_rejects_multiple_channel_info_candidates(self):
+        folder_path = self.make_folder()
+        self.add_file("channel_info_raw_UCabcdefghijk.json")
+        self.add_file("channel_info_raw_UCmnopqrstuvw.json")
+
+        with self.assertRaisesRegex(main.InputFileValidationError, "複数"):
+            main.discover_raw_input_files(folder_path, self.VIDEO_ID)
+
+    def test_rejects_malformed_channel_info_filename(self):
+        folder_path = self.make_folder()
+        self.add_file("channel_info_raw_!.json")
+
+        with self.assertRaisesRegex(main.InputFileValidationError, "判定できません"):
+            main.discover_raw_input_files(folder_path, self.VIDEO_ID)
 
 
 class MainVideoIdValidationTests(unittest.TestCase):
