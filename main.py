@@ -239,6 +239,104 @@ def get_video_id_from_data_folder(folder_name: str) -> Optional[str]:
     return match.group(1) if match else None
 
 
+class InputFileValidationError(ValueError):
+    """選択フォルダ内のRawファイル名・動画IDの整合性エラー。"""
+
+
+def _find_single_raw_candidate(
+    folder_path: str,
+    prefix: str,
+    filename_pattern: str,
+    label: str,
+) -> Optional[tuple]:
+    """指定prefixのRawファイルを厳密に検証し、0件または1件を返します。"""
+    candidates = []
+    for filename in sorted(os.listdir(folder_path)):
+        if not filename.startswith(prefix):
+            continue
+        match = re.match(filename_pattern, filename)
+        if not match:
+            raise InputFileValidationError(
+                "{}ファイル名 '{}' からIDを正しく判定できません。".format(label, filename)
+            )
+        candidates.append((filename, match.group(1)))
+
+    if len(candidates) > 1:
+        names = ", ".join(candidate[0] for candidate in candidates)
+        raise InputFileValidationError(
+            "{}ファイルが複数あります。対象を一意に特定できません: {}".format(label, names)
+        )
+    return candidates[0] if candidates else None
+
+
+def discover_raw_input_files(folder_path: str, folder_video_id: str) -> Dict[str, Optional[str]]:
+    """
+    選択フォルダ内のRawファイルを検証し、読み込みパスを決定します。
+
+    video_infoが欠落した部分Rawは、フォルダ名の動画IDを利用して継続できます。
+    コメントRawは必須で、存在するRawファイルのIDはフォルダ名と一致する必要があります。
+    """
+    video_candidate = _find_single_raw_candidate(
+        folder_path,
+        "video_info_raw_",
+        r"^video_info_raw_([a-zA-Z0-9_-]{11})\.json$",
+        "動画情報Raw",
+    )
+    channel_candidate = _find_single_raw_candidate(
+        folder_path,
+        "channel_info_raw_",
+        r"^channel_info_raw_([a-zA-Z0-9_-]+)\.json$",
+        "チャンネル情報Raw",
+    )
+    comments_candidate = _find_single_raw_candidate(
+        folder_path,
+        "comments_raw_",
+        r"^comments_raw_([a-zA-Z0-9_-]{11})\.json$",
+        "コメントRaw",
+    )
+    replies_candidate = _find_single_raw_candidate(
+        folder_path,
+        "comment_replies_raw_",
+        r"^comment_replies_raw_([a-zA-Z0-9_-]{11})\.json$",
+        "返信Raw",
+    )
+
+    for label, candidate in (
+        ("動画情報Raw", video_candidate),
+        ("コメントRaw", comments_candidate),
+        ("返信Raw", replies_candidate),
+    ):
+        if candidate and candidate[1] != folder_video_id:
+            raise InputFileValidationError(
+                "フォルダ名の動画IDと{}ファイル名の動画IDが一致しません: '{}'".format(
+                    label, candidate[0]
+                )
+            )
+
+    video_id = folder_video_id
+    if video_candidate:
+        video_id = video_candidate[1]
+
+    return {
+        "comments": os.path.join(
+            folder_path,
+            comments_candidate[0] if comments_candidate else "comments_raw_{}.json".format(video_id),
+        ),
+        "replies": os.path.join(
+            folder_path,
+            replies_candidate[0] if replies_candidate else "comment_replies_raw_{}.json".format(video_id),
+        ),
+        "video": os.path.join(
+            folder_path,
+            video_candidate[0] if video_candidate else "video_info_raw_{}.json".format(video_id),
+        ),
+        "channel": (
+            os.path.join(folder_path, channel_candidate[0])
+            if channel_candidate else None
+        ),
+    }
+
+
 def process_youtube_comments(comments_data: Any, replies_data: Any = None) -> List[Dict]:
     """
     保存済みのコメントスレッドRawページと返信Rawページを、表示用の親子構造へ整理します。
@@ -574,33 +672,16 @@ def main():
 
     logger.info(f"選択されたフォルダ: {selected_folder_path}")
 
-    # 選択フォルダ内のファイル名からvideo_idとchannel_idを検出
-    actual_video_id = None
-    actual_channel_id = None
-
-    for filename in os.listdir(selected_folder_path):
-        if filename.startswith("video_info_raw_") and filename.endswith(".json"):
-            match = re.match(r"^video_info_raw_([a-zA-Z0-9_-]{11})\.json$", filename)
-            if match:
-                actual_video_id = match.group(1)
-        elif filename.startswith("channel_info_raw_") and filename.endswith(".json"):
-            match = re.match(r"^channel_info_raw_([a-zA-Z0-9_-]+)\.json$", filename)
-            if match:
-                actual_channel_id = match.group(1)
-
-    # video_infoが欠落した部分データでも、フォルダ名から動画IDを特定できる。
-    if actual_video_id and actual_video_id != folder_video_id:
-        logger.error("フォルダ名の動画IDとvideo_infoファイル名の動画IDが一致しません。")
+    try:
+        input_paths = discover_raw_input_files(selected_folder_path, folder_video_id)
+    except (InputFileValidationError, OSError) as e:
+        logger.error("選択フォルダ内のRawファイルを特定できません: {}".format(e))
         sys.exit(1)
-    video_id_to_use = actual_video_id or folder_video_id
 
-    comments_json_path = os.path.join(selected_folder_path, "comments_raw_{}.json".format(video_id_to_use))
-    replies_json_path = os.path.join(selected_folder_path, "comment_replies_raw_{}.json".format(video_id_to_use))
-    videos_json_path = os.path.join(selected_folder_path, "video_info_raw_{}.json".format(video_id_to_use))
-    channel_json_path = (
-        os.path.join(selected_folder_path, "channel_info_raw_{}.json".format(actual_channel_id))
-        if actual_channel_id else None
-    )
+    comments_json_path = input_paths["comments"]
+    replies_json_path = input_paths["replies"]
+    videos_json_path = input_paths["video"]
+    channel_json_path = input_paths["channel"]
 
     # コメントRawは必須。欠落・JSON不正をダミーコメントや正常な空データに置き換えない。
     try:
