@@ -2,7 +2,8 @@ import json
 import os
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from types import SimpleNamespace
 
 import main
 import gui
@@ -610,6 +611,82 @@ class StandardTemplateMissingMetadataTests(unittest.TestCase):
             self.assertIn("動画タイトルがありません", rendered)
             self.assertIn("動画説明がありません", rendered)
             self.assertIn("公開日時がありません", rendered)
+
+    def test_empty_and_invalid_metadata_have_visible_status(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output = main.generate_html_page(
+                {"items": []}, [], {"items": []},
+                template_filename="pager-template.html",
+                output_dir=temp_dir,
+                video_metadata_error=True,
+                channel_metadata_empty=True,
+            )
+            self.assertIsNotNone(output)
+            with open(output, "r", encoding="utf-8") as file:
+                rendered = file.read()
+            self.assertIn("動画情報の読み込みに失敗しました", rendered)
+            self.assertIn("チャンネル情報の項目がありません", rendered)
+
+    def test_channel_item_without_snippet_shows_placeholder(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output = main.generate_html_page(
+                {"items": []}, [], {"items": [{}]},
+                template_filename="pager-template.html",
+                output_dir=temp_dir,
+            )
+            self.assertIsNotNone(output)
+            with open(output, "r", encoding="utf-8") as file:
+                rendered = file.read()
+            self.assertIn("チャンネル名がありません", rendered)
+
+
+class GuiWarningHandlingTests(unittest.TestCase):
+    def test_mixed_folder_and_file_drop_warns_about_ignored_item(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            folder = os.path.join(temp_dir, "raw-folder")
+            os.makedirs(folder)
+            dropped_file = os.path.join(temp_dir, "ignored.txt")
+            with open(dropped_file, "w", encoding="utf-8") as file:
+                file.write("ignored")
+
+            app = gui.PagerApplication.__new__(gui.PagerApplication)
+            app.root = Mock()
+            app.root.tk.splitlist.return_value = [folder, dropped_file]
+            app.folder_var = Mock()
+            app.status_var = Mock()
+            app.status_var.get.return_value = "選択: {}".format(folder)
+
+            with patch("gui.messagebox.showwarning") as warning:
+                result = app.handle_drop(SimpleNamespace(data="drop-data"))
+
+            self.assertEqual(result, "break")
+            app.folder_var.set.assert_called_once_with(folder)
+            warning.assert_called_once()
+            self.assertIn("ignored.txt", warning.call_args.args[1])
+
+    def test_generation_warning_is_shown_even_when_html_is_created(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app = gui.PagerApplication.__new__(gui.PagerApplication)
+            app.root = Mock()
+            app.folder_var = Mock()
+            app.folder_var.get.return_value = folder
+            app.template_var = Mock()
+            app.template_var.get.return_value = "pager-template.html"
+            app.generate_button = Mock()
+            app.status_var = Mock()
+
+            def generate_with_warning(*args):
+                gui.pager.logger.warning("動画情報Rawの読み込みに失敗しました")
+                return os.path.join(folder, "index.html")
+
+            with patch("gui.pager.generate_from_folder", side_effect=generate_with_warning):
+                with patch("gui.messagebox.showwarning") as warning:
+                    with patch("gui.messagebox.showinfo") as info:
+                        app.generate_html()
+
+            warning.assert_called_once()
+            info.assert_not_called()
+            self.assertIn("警告あり", app.status_var.set.call_args.args[0])
 
 
 class MainHtmlEscapingTests(unittest.TestCase):
