@@ -42,7 +42,7 @@ class PagerApplication:
         ttk.Label(outer, text="動画データフォルダ").grid(row=0, column=0, sticky="w")
         path_entry = ttk.Entry(outer, textvariable=self.folder_var)
         path_entry.grid(row=1, column=0, sticky="ew", padx=(0, 8), pady=(6, 12))
-        if DND_FILES is not None:
+        if DND_FILES is not None and hasattr(path_entry, 'drop_target_register'):
             path_entry.drop_target_register(DND_FILES)
             path_entry.dnd_bind("<<Drop>>", self.handle_drop)
         ttk.Button(outer, text="参照...", command=self.browse_folder).grid(
@@ -61,7 +61,7 @@ class PagerApplication:
         else:
             self.template_combo.configure(state="disabled")
             self.status_var.set("templatesフォルダにHTMLテンプレートがありません。")
-        if DND_FILES is None:
+        if not hasattr(path_entry, 'drop_target_register'):
             self.status_var.set(self.status_var.get() + "（ドラッグ＆ドロップは未導入のため、参照ボタンを使用してください。）")
 
         ttk.Label(outer, textvariable=self.status_var, wraplength=520).grid(
@@ -163,6 +163,13 @@ class PagerApplication:
 
 def run_app():
     logging.basicConfig(level=logging.INFO, format="[%(levelname)s] %(message)s")
-    root = TkinterDnD.Tk() if TkinterDnD is not None else tk.Tk()
+    if TkinterDnD is not None:
+        try:
+            root = TkinterDnD.Tk()
+        except (tk.TclError, RuntimeError) as error:
+            logger.warning('TkDNDを初期化できません。参照ボタンを使用してください: %s', error)
+            root = tk.Tk()
+    else:
+        root = tk.Tk()
     PagerApplication(root)
     root.mainloop()
