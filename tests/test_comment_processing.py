@@ -90,7 +90,7 @@ class OptionalMetadataValidationTests(unittest.TestCase):
         }
         with self.assertLogs("main", level="WARNING") as captured:
             result = main.validate_optional_metadata(malformed, "チャンネル情報Raw")
-        self.assertEqual(result, {"items": []})
+        self.assertIsNone(result)
         self.assertTrue(any("thumbnails.high" in message for message in captured.output),
                         captured.output)
 
