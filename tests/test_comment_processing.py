@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 import main
+import gui
 from main import get_video_id_from_data_folder, process_youtube_comments
 
 
