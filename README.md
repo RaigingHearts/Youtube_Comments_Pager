@@ -209,3 +209,32 @@ PYTHONIOENCODING=utf-8 python -m unittest discover -s tests -v
 
 - PowerShellを使用したConEmu統合ターミナルでは、同じ17件のユニットテストが成功し、日本語ログも確認できました。
 - 以上はGit BashのPython標準ストリーム設定を特定した結果です。ConEmu全般の表示問題の原因を特定した、という意味ではありません。
+
+## ページテンプレートメーカー：開発者用プレビューRAWケース
+
+メーカーの通常プレビューは、引き続き `pager_template_maker/default/dummy-*.json` の同梱ダミーデータを使用します。開発者用の検証ケースは通常サンプルと混ぜず、次のディレクトリへ配置します。
+
+```text
+pager_template_maker/dev/
+├─ empty-comments/
+├─ long-comment/
+├─ special-characters/
+└─ multiple-replies/
+```
+
+各ケースディレクトリには、動画情報・チャンネル情報・コメント情報の3ファイルを一組で配置します。
+
+- `dummy-video-info.json`
+- `dummy-channel-info.json`
+- `dummy-comments.json`
+
+ケースディレクトリ名がケース識別名です。開発者用ケースの自動検出は `dev/` 直下のケースディレクトリを対象とし、ケース内を再帰探索しません。各ケースの動画ID・チャンネルID・コメント／返信の関連IDは、そのケース内で整合させます。
+
+現在用意したケース：
+
+- `empty-comments`：コメントスレッド0件の正常なAPIレスポンス
+- `long-comment`：長文コメントと長い動画説明
+- `special-characters`：HTMLエスケープ対象文字、記号、改行、絵文字
+- `multiple-replies`：1つの親コメントに複数返信（6件）
+
+開発者用実データを検証する場合は、ダミーケースと混同しない別領域へ手動配置します。実データは通常プレビューの読み込み対象ではありません。開発者用ケースのUI選択・自動検出機能はIssue #22で実装予定です。
