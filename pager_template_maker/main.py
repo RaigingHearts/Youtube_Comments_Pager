@@ -270,10 +270,10 @@ class TemplateDesignerApp(QMainWindow):
         }
             
     def _apply_toggle_markers(self, html_string):
-            """
+        """
         HTML文字列内のSTART/ENDマーカーをチェックボックスの状態に基づいて処理します。
         チェックOFFの場合はブロックを削除、ONの場合はマーカーのみ削除。
-            """
+        """
         elements_to_toggle = {
             'CHANNEL_ICON': self.checkbox_channel_icon.isChecked(), # 新しいチェックボックスの状態
             'VIDEO_TITLE': self.checkbox_video_title.isChecked(),
@@ -311,7 +311,7 @@ class TemplateDesignerApp(QMainWindow):
 
         # プレビュー用にJinja2テンプレートをダミーデータでレンダリング
         env = Environment(loader=FileSystemLoader(os.path.dirname(os.path.abspath(__file__)))) # 現在のディレクトリをベースに
-        template = Template(html_content) # エディタのテキストを直接テンプレートとして扱う
+        template = env.from_string(html_content) # エディタのテキストを直接テンプレートとして扱う
 
         # static_url関数をJinja2環境に追加
         def static_url(path: str) -> str:
