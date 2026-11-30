@@ -257,7 +257,7 @@ class TemplateDesignerApp(QMainWindow):
             video_snippet['channelTitle'] = channel_snippet.get('title', '不明なチャンネル')
 
         if 'description' in video_snippet:
-            video_snippet['description'] = video_snippet['description'].replace('\\n', '<br>')
+            video_snippet['description'] = video_snippet['description'].replace('\n', '<br>')
 
         return {
             'video': video_item,
