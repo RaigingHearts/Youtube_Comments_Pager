@@ -1,0 +1,220 @@
+[
+    {
+        "kind": "youtube#commentThreadListResponse",
+        "etag": "dummy_etag",
+        "pageInfo": {
+            "totalResults": 2,
+            "resultsPerPage": 100
+        },
+        "items": [
+            {
+                "kind": "youtube#commentThread",
+                "etag": "dummy_etag_comment1",
+                "snippet": {
+                    "channelId": "UC_DEV_MULTIPLE_REPLIES",
+                    "videoId": "DEV_MULTIPLE_REPLIES_VIDEO",
+                    "topLevelComment": {
+                        "kind": "youtube#comment",
+                        "etag": "dummy_etag_top1",
+                        "id": "dummy_comment_1",
+                        "snippet": {
+                            "channelId": "UC_DEV_MULTIPLE_REPLIES",
+                            "videoId": "DEV_MULTIPLE_REPLIES_VIDEO",
+                            "textDisplay": "これはダミーのトップレベルコメントです。<br>改行もテストします。",
+                            "textOriginal": "これはダミーのトップレベルコメントです。\n改行もテストします。",
+                            "authorDisplayName": "@DummyUser1",
+                            "authorProfileImageUrl": "https://placehold.co/40x40/cccccc/ffffff?text=DU1",
+                            "authorChannelUrl": "http://example.com/dummyuser1",
+                            "authorChannelId": {
+                                "value": "dummy_channel_id_1"
+                            },
+                            "canRate": true,
+                            "viewerRating": "none",
+                            "likeCount": 5,
+                            "publishedAt": "2025-05-20T10:00:00Z",
+                            "updatedAt": "2025-05-20T10:00:00Z"
+                        }
+                    },
+                    "canReply": true,
+                    "totalReplyCount": 0,
+                    "isPublic": true
+                }
+            },
+            {
+                "kind": "youtube#commentThread",
+                "etag": "dummy_etag_comment2",
+                "snippet": {
+                    "channelId": "UC_DEV_MULTIPLE_REPLIES",
+                    "videoId": "DEV_MULTIPLE_REPLIES_VIDEO",
+                    "topLevelComment": {
+                        "kind": "youtube#comment",
+                        "etag": "dummy_etag_top2",
+                        "id": "dummy_comment_2",
+                        "snippet": {
+                            "channelId": "UC_DEV_MULTIPLE_REPLIES",
+                            "videoId": "DEV_MULTIPLE_REPLIES_VIDEO",
+                            "textDisplay": "別のダミーコメントです。",
+                            "textOriginal": "別のダミーコメントです。",
+                            "authorDisplayName": "@DummyUser2",
+                            "authorProfileImageUrl": "https://placehold.co/40x40/cccccc/ffffff?text=DU2",
+                            "authorChannelUrl": "http://example.com/dummyuser2",
+                            "authorChannelId": {
+                                "value": "dummy_channel_id_2"
+                            },
+                            "canRate": true,
+                            "viewerRating": "none",
+                            "likeCount": 10,
+                            "publishedAt": "2025-05-20T11:00:00Z",
+                            "updatedAt": "2025-05-20T11:00:00Z"
+                        }
+                    },
+                    "canReply": true,
+                    "totalReplyCount": 6,
+                    "isPublic": true
+                },
+                "replies": {
+                    "comments": [
+                        {
+                            "kind": "youtube#comment",
+                            "etag": "dummy_etag_reply1",
+                            "id": "dummy_reply_1",
+                            "snippet": {
+                                "channelId": "UC_DEV_MULTIPLE_REPLIES",
+                                "videoId": "DEV_MULTIPLE_REPLIES_VIDEO",
+                                "textDisplay": "ダミー返信1です。",
+                                "textOriginal": "ダミー返信1です。",
+                                "parentId": "dummy_comment_2",
+                                "authorDisplayName": "@ReplyUserA",
+                                "authorProfileImageUrl": "https://placehold.co/40x40/cccccc/ffffff?text=RA",
+                                "authorChannelUrl": "http://example.com/replyusera",
+                                "authorChannelId": {
+                                    "value": "dummy_channel_id_A"
+                                },
+                                "canRate": true,
+                                "viewerRating": "none",
+                                "likeCount": 2,
+                                "publishedAt": "2025-05-20T11:05:00Z",
+                                "updatedAt": "2025-05-20T11:05:00Z"
+                            }
+                        },
+                        {
+                            "kind": "youtube#comment",
+                            "etag": "dummy_etag_reply2",
+                            "id": "dummy_reply_2",
+                            "snippet": {
+                                "channelId": "UC_DEV_MULTIPLE_REPLIES",
+                                "videoId": "DEV_MULTIPLE_REPLIES_VIDEO",
+                                "textDisplay": "ダミー返信2です。<br>複数行の返信。",
+                                "textOriginal": "ダミー返信2です。\n複数行の返信。",
+                                "parentId": "dummy_comment_2",
+                                "authorDisplayName": "@ReplyUserB",
+                                "authorProfileImageUrl": "https://placehold.co/40x40/cccccc/ffffff?text=RB",
+                                "authorChannelUrl": "http://example.com/replyuserb",
+                                "authorChannelId": {
+                                    "value": "dummy_channel_id_B"
+                                },
+                                "canRate": true,
+                                "viewerRating": "none",
+                                "likeCount": 1,
+                                "publishedAt": "2025-05-20T11:10:00Z",
+                                "updatedAt": "2025-05-20T11:10:00Z"
+                            }
+                        },
+                        {
+                            "kind": "youtube#comment",
+                            "etag": "dev_reply_etag_3",
+                            "id": "DEV_REPLY_3",
+                            "snippet": {
+                                "channelId": "UC_DEV_MULTIPLE_REPLIES",
+                                "videoId": "DEV_MULTIPLE_REPLIES_VIDEO",
+                                "textDisplay": "開発者用ケースの追加返信 3 です。",
+                                "textOriginal": "開発者用ケースの追加返信 3 です。",
+                                "parentId": "dummy_comment_2",
+                                "authorDisplayName": "@DevReply3",
+                                "authorProfileImageUrl": "https://placehold.co/40x40/cccccc/ffffff?text=RA",
+                                "authorChannelUrl": "http://example.com/replyusera",
+                                "authorChannelId": {
+                                    "value": "dev_reply_channel_3"
+                                },
+                                "canRate": true,
+                                "viewerRating": "none",
+                                "likeCount": 2,
+                                "publishedAt": "2025-05-20T11:13:00Z",
+                                "updatedAt": "2025-05-20T11:13:00Z"
+                            }
+                        },
+                        {
+                            "kind": "youtube#comment",
+                            "etag": "dev_reply_etag_4",
+                            "id": "DEV_REPLY_4",
+                            "snippet": {
+                                "channelId": "UC_DEV_MULTIPLE_REPLIES",
+                                "videoId": "DEV_MULTIPLE_REPLIES_VIDEO",
+                                "textDisplay": "開発者用ケースの追加返信 4 です。",
+                                "textOriginal": "開発者用ケースの追加返信 4 です。",
+                                "parentId": "dummy_comment_2",
+                                "authorDisplayName": "@DevReply4",
+                                "authorProfileImageUrl": "https://placehold.co/40x40/cccccc/ffffff?text=RA",
+                                "authorChannelUrl": "http://example.com/replyusera",
+                                "authorChannelId": {
+                                    "value": "dev_reply_channel_4"
+                                },
+                                "canRate": true,
+                                "viewerRating": "none",
+                                "likeCount": 2,
+                                "publishedAt": "2025-05-20T11:14:00Z",
+                                "updatedAt": "2025-05-20T11:14:00Z"
+                            }
+                        },
+                        {
+                            "kind": "youtube#comment",
+                            "etag": "dev_reply_etag_5",
+                            "id": "DEV_REPLY_5",
+                            "snippet": {
+                                "channelId": "UC_DEV_MULTIPLE_REPLIES",
+                                "videoId": "DEV_MULTIPLE_REPLIES_VIDEO",
+                                "textDisplay": "開発者用ケースの追加返信 5 です。",
+                                "textOriginal": "開発者用ケースの追加返信 5 です。",
+                                "parentId": "dummy_comment_2",
+                                "authorDisplayName": "@DevReply5",
+                                "authorProfileImageUrl": "https://placehold.co/40x40/cccccc/ffffff?text=RA",
+                                "authorChannelUrl": "http://example.com/replyusera",
+                                "authorChannelId": {
+                                    "value": "dev_reply_channel_5"
+                                },
+                                "canRate": true,
+                                "viewerRating": "none",
+                                "likeCount": 2,
+                                "publishedAt": "2025-05-20T11:15:00Z",
+                                "updatedAt": "2025-05-20T11:15:00Z"
+                            }
+                        },
+                        {
+                            "kind": "youtube#comment",
+                            "etag": "dev_reply_etag_6",
+                            "id": "DEV_REPLY_6",
+                            "snippet": {
+                                "channelId": "UC_DEV_MULTIPLE_REPLIES",
+                                "videoId": "DEV_MULTIPLE_REPLIES_VIDEO",
+                                "textDisplay": "開発者用ケースの追加返信 6 です。",
+                                "textOriginal": "開発者用ケースの追加返信 6 です。",
+                                "parentId": "dummy_comment_2",
+                                "authorDisplayName": "@DevReply6",
+                                "authorProfileImageUrl": "https://placehold.co/40x40/cccccc/ffffff?text=RA",
+                                "authorChannelUrl": "http://example.com/replyusera",
+                                "authorChannelId": {
+                                    "value": "dev_reply_channel_6"
+                                },
+                                "canRate": true,
+                                "viewerRating": "none",
+                                "likeCount": 2,
+                                "publishedAt": "2025-05-20T11:16:00Z",
+                                "updatedAt": "2025-05-20T11:16:00Z"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+]
