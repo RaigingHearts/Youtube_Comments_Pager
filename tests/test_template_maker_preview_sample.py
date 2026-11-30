@@ -49,7 +49,7 @@ class TemplateMakerPreviewSampleTests(unittest.TestCase):
         source = (MAKER / "main.py").read_text(encoding="utf-8")
         module = ast.parse(source)
         maker_class = next(node for node in module.body
-                           if isinstance(node, ast.ClassDef) and node.name == "TemplateMaker")
+                           if isinstance(node, ast.ClassDef) and node.name == "TemplateDesignerApp")
         method = next(node for node in maker_class.body
                       if isinstance(node, ast.FunctionDef) and node.name == "_get_dummy_data")
         method_source = ast.get_source_segment(source, method)
