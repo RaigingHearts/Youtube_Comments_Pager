@@ -200,75 +200,71 @@ class TemplateDesignerApp(QMainWindow):
         return processed_comments
 
     def _get_dummy_data(self):
-        """プレビュー用のダミーデータをロードまたは生成します。"""
+        """固定の同梱サンプルデータを読み込み、プレビュー用コンテキストを作成します。
+
+        メーカー直下に手動配置された実データは、通常プレビューには使用しません。
+        開発者用の実データ確認は、通常プレビューとは分離した手順で行います。
+        """
         base_dir = os.path.dirname(os.path.abspath(__file__))
-        
-        # pager-template-maker/main.py と同じディレクトリのJSONファイルのパス
-        local_video_json_path = os.path.join(base_dir, 'video_info_raw_9SAhwYXG4Uc.json')
-        local_comments_json_path = os.path.join(base_dir, 'comments_raw_9SAhwYXG4Uc.json')
-        local_channel_json_path = os.path.join(base_dir, 'channel_info_raw_UCnvljokhYpyxUZc6l12pJog.json') # チャンネルJSONパス
+        dummy_dir = os.path.join(base_dir, 'default')
 
-        # pager-template-maker/default/ 用のダミーJSONファイルのパス
-        dummy_default_dir = os.path.join(base_dir, 'default')
-        dummy_video_json_path = os.path.join(dummy_default_dir, 'dummy-video-info.json')
-        dummy_comments_json_path = os.path.join(dummy_default_dir, 'dummy-comments.json')
-        dummy_channel_json_path = os.path.join(dummy_default_dir, 'dummy-channel-info.json') # ダミーチャンネルJSONパス
+        video_path = os.path.join(dummy_dir, 'dummy-video-info.json')
+        comments_path = os.path.join(dummy_dir, 'dummy-comments.json')
+        channel_path = os.path.join(dummy_dir, 'dummy-channel-info.json')
 
-        # まず pager-template-maker/main.py と同じディレクトリのJSONデータを試行
-        video_data_for_preview = self.load_json_data(local_video_json_path) or self.load_json_data(dummy_video_json_path)
-        comments_raw_data_for_preview = self.load_json_data(local_comments_json_path) or self.load_json_data(dummy_comments_json_path)
-        channel_data_for_preview = self.load_json_data(local_channel_json_path) or self.load_json_data(dummy_channel_json_path)
+        # 同梱サンプルを必ず使用する。ファイル欠落・JSON不正を別データで隠さない。
+        video_data = self.load_json_data(video_path)
+        comments_raw_data = self.load_json_data(comments_path)
+        channel_data = self.load_json_data(channel_path)
 
-        # 実際のデータが読み込めない場合、デフォルトのダミーデータにフォールバック
-        if not video_data_for_preview:
-            print(f"警告: 動画情報が見つかりません。ダミーデータを使用します。")
-            video_data_for_preview = {'items': { 'snippet': {'title': 'ダミー動画タイトル', 'description': 'ダミー動画説明文です。\n改行もテストします。', 'publishedAt': '2025-01-01T00:00:00Z', 'channelTitle': 'ダミーチャンネル', 'thumbnails': {'high': {'url': 'https://placehold.co/480x270/cccccc/ffffff?text=Dummy+Thumbnail'}}, 'channelThumbnailUrl': 'https://placehold.co/60x60/cccccc/ffffff?text=Dummy+Icon'}}}
-        
-        if not comments_raw_data_for_preview:
-            print(f"警告: コメント情報が見つかりません。ダミーデータを使用します。")
-            # ダミーコメントデータをリストでラップ
-            comments_raw_data_for_preview = [{
-                "items": [
-                    {"snippet": {"topLevelComment": {"id": "dummy_comment_1", "snippet": {"authorDisplayName": "ダミーユーザー1", "authorProfileImageUrl": "https://placehold.co/40x40/cccccc/ffffff?text=DU1", "textDisplay": "これはダミーのトップレベルコメントです。\n改行もテストします。", "publishedAt": "2025-05-20T10:00:00Z", "likeCount": 5}}}},
-                    {"snippet": {"topLevelComment": {"id": "dummy_comment_2", "snippet": {"authorDisplayName": "ダミーユーザー2", "authorProfileImageUrl": "https://placehold.co/40x40/cccccc/ffffff?text=DU2", "textDisplay": "別のダミーコメントです。", "publishedAt": "2025-05-20T11:00:00Z", "likeCount": 10}}, "replies": {"comments": [
-                        {"id": "dummy_reply_1", "snippet": {"authorDisplayName": "返信ユーザーA", "authorProfileImageUrl": "https://placehold.co/40x40/cccccc/ffffff?text=RA", "textDisplay": "ダミー返信1です。", "publishedAt": "2025-05-20T11:05:00Z", "likeCount": 2}},
-                        {"id": "dummy_reply_2", "snippet": {"authorDisplayName": "返信ユーザーB", "authorProfileImageUrl": "https://placehold.co/40x40/cccccc/ffffff?text=RB", "textDisplay": "ダミー返信2です。\n複数行の返信。", "publishedAt": "2025-05-20T11:10:00Z", "likeCount": 1}}
-                    ]}}}
-                ]
-            }]
+        if not isinstance(video_data, dict) or not isinstance(video_data.get('items'), list) or not video_data['items']:
+            raise ValueError(f"プレビュー用ダミー動画情報の構造が不正です: {video_path}")
+        if not isinstance(comments_raw_data, list) or not comments_raw_data:
+            raise ValueError(f"プレビュー用ダミーコメント情報の構造が不正です: {comments_path}")
+        if not isinstance(comments_raw_data[0], dict) or not isinstance(comments_raw_data[0].get('items'), list):
+            raise ValueError(f"プレビュー用ダミーコメント情報のitems構造が不正です: {comments_path}")
+        if not isinstance(channel_data, dict) or not isinstance(channel_data.get('items'), list) or not channel_data['items']:
+            raise ValueError(f"プレビュー用ダミーチャンネル情報の構造が不正です: {channel_path}")
 
-        if not channel_data_for_preview: # チャンネルデータもフォールバック
-            print(f"警告: チャンネル情報が見つかりません。ダミーデータを使用します。")
-            channel_data_for_preview = {'items': [{'snippet': {'title': 'ダミーチャンネル', 'thumbnails': {'high': {'url': 'https://placehold.co/60x60/cccccc/ffffff?text=Dummy+Icon'}} }}]}
+        video_item = video_data['items'][0]
+        video_snippet = video_item.get('snippet')
+        channel_snippet = channel_data['items'][0].get('snippet')
+        if not isinstance(video_snippet, dict):
+            raise ValueError(f"プレビュー用ダミー動画情報にsnippetがありません: {video_path}")
+        if not isinstance(channel_snippet, dict):
+            raise ValueError(f"プレビュー用ダミーチャンネル情報にsnippetがありません: {channel_path}")
 
+        # サンプルRaw同士の関連IDが一致していることを確認する。
+        video_id = video_item.get('id')
+        channel_id = channel_data['items'][0].get('id')
+        if not video_id or not channel_id:
+            raise ValueError("プレビュー用ダミー動画／チャンネル情報にIDがありません")
+        if video_snippet.get('channelId') != channel_id:
+            raise ValueError("プレビュー用ダミー動画情報とチャンネル情報のchannelIdが一致しません")
 
-        # コメントデータをツリー構造に整理
-        processed_comments_for_preview = self.process_youtube_comments(comments_raw_data_for_preview)
+        for thread in comments_raw_data[0]['items']:
+            snippet = thread.get('snippet', {})
+            if snippet.get('videoId') != video_id:
+                raise ValueError("プレビュー用ダミーコメント情報のvideoIdが動画情報と一致しません")
+            if snippet.get('channelId') != channel_id:
+                raise ValueError("プレビュー用ダミーコメント情報のchannelIdがチャンネル情報と一致しません")
 
-        # Jinja2のプレースホルダーを実際のデータで置き換えるためのコンテキスト
-        # ここで動画とコメントのダミーデータを完全にレンダリングする
+        processed_comments = self.process_youtube_comments(comments_raw_data)
 
-        # チャンネルアイコンのURLを動画データに追加 (channel_data_for_previewから取得)
-        video_snippet = video_data_for_preview['items'][0]['snippet']
-        if channel_data_for_preview and 'items' in channel_data_for_preview and channel_data_for_preview['items']:
-            channel_snippet = channel_data_for_preview['items'][0].get('snippet')
-            if channel_snippet:
-                if 'thumbnails' in channel_snippet and 'high' in channel_snippet['thumbnails']:
-                    video_snippet['channelThumbnailUrl'] = channel_snippet['thumbnails']['high'].get('url') # video_snippetに直接追加
-                # channelTitleがvideo_dataにない場合、channel_dataから取得
-                if 'channelTitle' not in video_snippet:
-                    video_snippet['channelTitle'] = channel_snippet.get('title', '不明なチャンネル')
+        if channel_snippet.get('thumbnails', {}).get('high', {}).get('url'):
+            video_snippet['channelThumbnailUrl'] = channel_snippet['thumbnails']['high']['url']
+        if 'channelTitle' not in video_snippet:
+            video_snippet['channelTitle'] = channel_snippet.get('title', '不明なチャンネル')
 
-        # 動画説明の改行をHTMLの<br>タグに変換
         if 'description' in video_snippet:
-            video_snippet['description'] = video_snippet['description'].replace('\n', '<br>')
+            video_snippet['description'] = video_snippet['description'].replace('\\n', '<br>')
 
         return {
-            'video': video_data_for_preview['items'][0],
-            'comments': processed_comments_for_preview,
-            'channel_data': channel_data_for_preview # 必要であれば
+            'video': video_item,
+            'comments': processed_comments,
+            'channel_data': channel_data
         }
-            
+
     def _apply_toggle_markers(self, html_string):
         """
         HTML文字列内のSTART/ENDマーカーをチェックボックスの状態に基づいて処理します。
