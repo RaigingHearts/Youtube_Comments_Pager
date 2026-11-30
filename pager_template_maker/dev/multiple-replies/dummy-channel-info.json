@@ -1,0 +1,43 @@
+{
+    "kind": "youtube#channelListResponse",
+    "etag": "dummy_etag_channel_pydev",
+    "pageInfo": {
+        "totalResults": 1,
+        "resultsPerPage": 5
+    },
+    "items": [
+        {
+            "kind": "youtube#channel",
+            "etag": "dummy_channel_etag_pydev",
+            "id": "UC_DEV_MULTIPLE_REPLIES",
+            "snippet": {
+                "title": "Python開発日記",
+                "description": "Python開発歴3ヶ月未満のプログラマーが、ChatGPTを活用したバイブコーディングで始めた日々の学習や個人用Pythonアプリ開発の試行錯誤をVLOG形式で紹介しています。\n現在はWindows 7・Python 3.8.10・VS Code 1.70.2の環境で開発しています。\n制作したPythonアプリケーションは個人利用向けで、配布公開はしていません。\n初心者の視点で、学習や開発の過程を記録しています。\n\nチャンネル登録、高評価、コメントをお待ちしております！\n\n#Python #プログラミング #開発日記 #VLOG #初心者プログラマー #Pythonアプリ開発",
+                "customUrl": "@PythonDevDiary",
+                "publishedAt": "2023-01-15T09:00:00Z",
+                "thumbnails": {
+                    "default": {
+                        "url": "default/channel_icon_88x88.png",
+                        "width": 88,
+                        "height": 88
+                    },
+                    "medium": {
+                        "url": "default/channel_icon_240x240.png",
+                        "width": 240,
+                        "height": 240
+                    },
+                    "high": {
+                        "url": "default/channel_icon_800x800.png",
+                        "width": 800,
+                        "height": 800
+                    }
+                },
+                "localized": {
+                    "title": "Python開発日記",
+                    "description": "Python開発歴3ヶ月未満のプログラマーが、ChatGPTを活用したバイブコーディングで始めた日々の学習や個人用Pythonアプリ開発の試行錯誤をVLOG形式で紹介しています。\n現在はWindows 7・Python 3.8.10・VS Code 1.70.2の環境で開発しています。\n制作したPythonアプリケーションは個人利用向けで、配布公開はしていません。\n初心者の視点で、学習や開発の過程を記録しています。\n\nチャンネル登録、高評価、コメントをお待ちしております！\n\n#Python #プログラミング #開発日記 #VLOG #初心者プログラマー #Pythonアプリ開発"
+                },
+                "country": "JP"
+            }
+        }
+    ]
+}
