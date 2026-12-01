@@ -1,0 +1,11 @@
+[
+    {
+        "kind": "youtube#commentThreadListResponse",
+        "etag": "dummy_etag",
+        "pageInfo": {
+            "totalResults": 0,
+            "resultsPerPage": 100
+        },
+        "items": []
+    }
+]

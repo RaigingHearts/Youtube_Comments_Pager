@@ -1,0 +1,128 @@
+[
+    {
+        "kind": "youtube#commentThreadListResponse",
+        "etag": "dummy_etag",
+        "pageInfo": {
+            "totalResults": 2,
+            "resultsPerPage": 100
+        },
+        "items": [
+            {
+                "kind": "youtube#commentThread",
+                "etag": "dummy_etag_comment1",
+                "snippet": {
+                    "channelId": "UC_DEV_SPECIAL_CHARACTERS",
+                    "videoId": "DEV_SPECIAL_CHARACTERS_VIDEO",
+                    "topLevelComment": {
+                        "kind": "youtube#comment",
+                        "etag": "dummy_etag_top1",
+                        "id": "dummy_comment_1",
+                        "snippet": {
+                            "channelId": "UC_DEV_SPECIAL_CHARACTERS",
+                            "videoId": "DEV_SPECIAL_CHARACTERS_VIDEO",
+                            "textDisplay": "特殊文字テスト：&lt; &gt; &amp; &quot; &#39; / \\ | { } [ ] ( ) % # ? + =<br>日本語・かな・カナ・漢字／絵文字 😀 🐍<br>HTML風文字列：&lt;script&gt;alert(&#39;test&#39;)&lt;/script&gt; &amp;amp; &amp;lt;tag&amp;gt;",
+                            "textOriginal": "特殊文字テスト：< > & \" ' / \\ | { } [ ] ( ) % # ? + =\n日本語・かな・カナ・漢字／絵文字 😀 🐍\nHTML風文字列：<script>alert('test')</script> &amp; &lt;tag&gt;",
+                            "authorDisplayName": "@DummyUser1",
+                            "authorProfileImageUrl": "https://placehold.co/40x40/cccccc/ffffff?text=DU1",
+                            "authorChannelUrl": "http://example.com/dummyuser1",
+                            "authorChannelId": {
+                                "value": "dummy_channel_id_1"
+                            },
+                            "canRate": true,
+                            "viewerRating": "none",
+                            "likeCount": 5,
+                            "publishedAt": "2025-05-20T10:00:00Z",
+                            "updatedAt": "2025-05-20T10:00:00Z"
+                        }
+                    },
+                    "canReply": true,
+                    "totalReplyCount": 0,
+                    "isPublic": true
+                }
+            },
+            {
+                "kind": "youtube#commentThread",
+                "etag": "dummy_etag_comment2",
+                "snippet": {
+                    "channelId": "UC_DEV_SPECIAL_CHARACTERS",
+                    "videoId": "DEV_SPECIAL_CHARACTERS_VIDEO",
+                    "topLevelComment": {
+                        "kind": "youtube#comment",
+                        "etag": "dummy_etag_top2",
+                        "id": "dummy_comment_2",
+                        "snippet": {
+                            "channelId": "UC_DEV_SPECIAL_CHARACTERS",
+                            "videoId": "DEV_SPECIAL_CHARACTERS_VIDEO",
+                            "textDisplay": "別のダミーコメントです。",
+                            "textOriginal": "別のダミーコメントです。",
+                            "authorDisplayName": "@DummyUser2",
+                            "authorProfileImageUrl": "https://placehold.co/40x40/cccccc/ffffff?text=DU2",
+                            "authorChannelUrl": "http://example.com/dummyuser2",
+                            "authorChannelId": {
+                                "value": "dummy_channel_id_2"
+                            },
+                            "canRate": true,
+                            "viewerRating": "none",
+                            "likeCount": 10,
+                            "publishedAt": "2025-05-20T11:00:00Z",
+                            "updatedAt": "2025-05-20T11:00:00Z"
+                        }
+                    },
+                    "canReply": true,
+                    "totalReplyCount": 2,
+                    "isPublic": true
+                },
+                "replies": {
+                    "comments": [
+                        {
+                            "kind": "youtube#comment",
+                            "etag": "dummy_etag_reply1",
+                            "id": "dummy_reply_1",
+                            "snippet": {
+                                "channelId": "UC_DEV_SPECIAL_CHARACTERS",
+                                "videoId": "DEV_SPECIAL_CHARACTERS_VIDEO",
+                                "textDisplay": "返信の特殊文字：&lt;&gt;&amp;&quot;&#39; 😀",
+                                "textOriginal": "返信の特殊文字：<>&\"' 😀",
+                                "parentId": "dummy_comment_2",
+                                "authorDisplayName": "@ReplyUserA",
+                                "authorProfileImageUrl": "https://placehold.co/40x40/cccccc/ffffff?text=RA",
+                                "authorChannelUrl": "http://example.com/replyusera",
+                                "authorChannelId": {
+                                    "value": "dummy_channel_id_A"
+                                },
+                                "canRate": true,
+                                "viewerRating": "none",
+                                "likeCount": 2,
+                                "publishedAt": "2025-05-20T11:05:00Z",
+                                "updatedAt": "2025-05-20T11:05:00Z"
+                            }
+                        },
+                        {
+                            "kind": "youtube#comment",
+                            "etag": "dummy_etag_reply2",
+                            "id": "dummy_reply_2",
+                            "snippet": {
+                                "channelId": "UC_DEV_SPECIAL_CHARACTERS",
+                                "videoId": "DEV_SPECIAL_CHARACTERS_VIDEO",
+                                "textDisplay": "ダミー返信2です。<br>複数行の返信。",
+                                "textOriginal": "ダミー返信2です。\n複数行の返信。",
+                                "parentId": "dummy_comment_2",
+                                "authorDisplayName": "@ReplyUserB",
+                                "authorProfileImageUrl": "https://placehold.co/40x40/cccccc/ffffff?text=RB",
+                                "authorChannelUrl": "http://example.com/replyuserb",
+                                "authorChannelId": {
+                                    "value": "dummy_channel_id_B"
+                                },
+                                "canRate": true,
+                                "viewerRating": "none",
+                                "likeCount": 1,
+                                "publishedAt": "2025-05-20T11:10:00Z",
+                                "updatedAt": "2025-05-20T11:10:00Z"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+]

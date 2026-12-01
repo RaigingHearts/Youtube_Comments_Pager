@@ -1,0 +1,68 @@
+{
+    "kind": "youtube#videoListResponse",
+    "etag": "dummy_etag_video_pydev",
+    "items": [
+        {
+            "kind": "youtube#video",
+            "etag": "dummy_video_etag_pydev",
+            "id": "PYTHON_DEV_VLOG_ID_001",
+            "snippet": {
+                "publishedAt": "2025-05-20T10:00:00Z",
+                "channelId": "UC_PythonDevChannel",
+                "title": "【Python開発日記】Python GUIライブラリでGUIアプリ作成！初挑戦の奮闘記",
+                "description": "こんにちは、「Python開発日記」です！\n\n今回は、PythonのGUIライブラリを使って、初めてGUIアプリ作りに挑戦してみました。\n\nまずはウィンドウを表示して、画面に部品を配置するところからスタート。思った通りに並ばなかったり、設定の意味が分からなかったりと、初めてならではのつまずきもありましたが、ChatGPTに相談しながら一つずつ試していきました。\n\nまだPythonを始めて3ヶ月未満の初心者なので、完成度よりも「実際に動かして覚える」ことを大切にしています。今回の動画も、そんな試行錯誤を記録した開発日記です。\n\n【開発環境】\n・Windows 7\n・Python 3.8.10\n・VS Code 1.70.2\n・GUIライブラリ：PyQt\n\n作成したアプリは個人利用を目的としており、配布公開はしていません。\n\n同じようにプログラミングを勉強中の方、GUIアプリ作りに挑戦している方の参考になれば嬉しいです。\n「ここはこうすると良いよ！」というアドバイスがあれば、ぜひコメントで教えてください！\n\nご視聴ありがとうございました！\n\n#Python #Python開発日記 #PyQt #GUIアプリ #プログラミング初心者 #バイブコーディング #ChatGPT #開発VLOG",
+                "thumbnails": {
+                    "default": {
+                        "url": "default/video_thumbnail_120x90.png",
+                        "width": 120,
+                        "height": 90
+                    },
+                    "medium": {
+                        "url": "default/video_thumbnail_320x180.png",
+                        "width": 320,
+                        "height": 180
+                    },
+                    "high": {
+                        "url": "default/video_thumbnail_480x360.png",
+                        "width": 480,
+                        "height": 360
+                    },
+                    "standard": {
+                        "url": "default/video_thumbnail_640x480.png",
+                        "width": 640,
+                        "height": 480
+                    },
+                    "maxres": {
+                        "url": "default/video_thumbnail_1280x720.png",
+                        "width": 1280,
+                        "height": 720
+                    }
+                },
+                "channelTitle": "Python開発日記",
+                "channelThumbnailUrl": "default/channel_icon.png",
+                "tags": [
+                    "Python",
+                    "プログラミング",
+                    "GUI",
+                    "PyQt",
+                    "開発",
+                    "VLOG",
+                    "初心者",
+                    "コーディング",
+                    "アプリケーション開発"
+                ],
+                "categoryId": "28",
+                "liveBroadcastContent": "none",
+                "defaultLanguage": "ja",
+                "localized": {
+                    "title": "【Python開発日記】Python GUIライブラリでGUIアプリ作成！初挑戦の奮闘記",
+                    "description": "こんにちは、「Python開発日記」です！\n\n今回は、PythonのGUIライブラリを使って、初めてGUIアプリ作りに挑戦してみました。\n\nまずはウィンドウを表示して、画面に部品を配置するところからスタート。思った通りに並ばなかったり、設定の意味が分からなかったりと、初めてならではのつまずきもありましたが、ChatGPTに相談しながら一つずつ試していきました。\n\nまだPythonを始めて3ヶ月未満の初心者なので、完成度よりも「実際に動かして覚える」ことを大切にしています。今回の動画も、そんな試行錯誤を記録した開発日記です。\n\n【開発環境】\n・Windows 7\n・Python 3.8.10\n・VS Code 1.70.2\n・GUIライブラリ：PyQt\n\n作成したアプリは個人利用を目的としており、配布公開はしていません。\n\n同じようにプログラミングを勉強中の方、GUIアプリ作りに挑戦している方の参考になれば嬉しいです。\n「ここはこうすると良いよ！」というアドバイスがあれば、ぜひコメントで教えてください！\n\nご視聴ありがとうございました！\n\n#Python #Python開発日記 #PyQt #GUIアプリ #プログラミング初心者 #バイブコーディング #ChatGPT #開発VLOG"
+                }
+            }
+        }
+    ],
+    "pageInfo": {
+        "totalResults": 1,
+        "resultsPerPage": 1
+    }
+}
