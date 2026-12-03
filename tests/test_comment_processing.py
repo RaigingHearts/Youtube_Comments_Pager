@@ -504,11 +504,15 @@ class MainFolderProcessingTests(unittest.TestCase):
 
             with patch("main.TEMPLATES_DIR", templates):
                 with patch("main.generate_html_page", return_value=os.path.join(folder, "index.html")) as render:
-                    with patch("main.sync_static_files"):
+                    with patch("main.sync_static_files") as sync_static:
                         with self.assertLogs("main", level="WARNING") as captured:
                             output = main.generate_from_folder(folder, "default_commentspager_template")
 
             self.assertEqual(output, os.path.join(folder, "index.html"))
+            sync_static.assert_called_once_with(
+                os.path.join(templates, "default_commentspager_template", "static"),
+                os.path.join(folder, "static"),
+            )
             self.assertTrue(any("動画情報の保存データがありません" in line for line in captured.output))
             self.assertTrue(any("チャンネル情報の保存データがありません" in line for line in captured.output))
             render.assert_called_once()
