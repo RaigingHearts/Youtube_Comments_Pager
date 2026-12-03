@@ -481,32 +481,32 @@ class MainFolderProcessingTests(unittest.TestCase):
     def test_rejects_invalid_folder_name_before_reading_files(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             with self.assertRaises(main.InputFileValidationError):
-                main.generate_from_folder(temp_dir, "pager-template.html")
+                main.generate_from_folder(temp_dir, "default_commentspager_template")
 
     def test_reports_missing_required_comments_raw(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             folder = os.path.join(temp_dir, self.FOLDER_NAME)
             os.makedirs(folder)
             with self.assertRaisesRegex(RuntimeError, "comments_raw_9SAhwYXG4Uc.json"):
-                main.generate_from_folder(folder, "pager-template.html")
+                main.generate_from_folder(folder, "default_commentspager_template")
 
     def test_generates_even_when_optional_video_and_channel_raw_are_absent(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             folder = os.path.join(temp_dir, self.FOLDER_NAME)
             templates = os.path.join(temp_dir, "templates")
             os.makedirs(folder)
-            os.makedirs(templates)
+            os.makedirs(os.path.join(templates, "default_commentspager_template"))
             with open(os.path.join(folder, "comments_raw_{}.json".format(self.VIDEO_ID)),
                       "w", encoding="utf-8") as file:
                 file.write("[]")
-            with open(os.path.join(templates, "pager-template.html"), "w", encoding="utf-8") as file:
+            with open(os.path.join(templates, "default_commentspager_template", "template.html"), "w", encoding="utf-8") as file:
                 file.write("template")
 
             with patch("main.TEMPLATES_DIR", templates):
                 with patch("main.generate_html_page", return_value=os.path.join(folder, "index.html")) as render:
                     with patch("main.sync_static_files"):
                         with self.assertLogs("main", level="WARNING") as captured:
-                            output = main.generate_from_folder(folder, "pager-template.html")
+                            output = main.generate_from_folder(folder, "default_commentspager_template")
 
             self.assertEqual(output, os.path.join(folder, "index.html"))
             self.assertTrue(any("動画情報の保存データがありません" in line for line in captured.output))
@@ -520,7 +520,7 @@ class MainFolderProcessingTests(unittest.TestCase):
             folder = os.path.join(temp_dir, self.FOLDER_NAME)
             templates = os.path.join(temp_dir, "templates")
             os.makedirs(folder)
-            os.makedirs(templates)
+            os.makedirs(os.path.join(templates, "default_commentspager_template"))
             with open(os.path.join(folder, "comments_raw_{}.json".format(self.VIDEO_ID)),
                       "w", encoding="utf-8") as file:
                 file.write("[]")
@@ -530,7 +530,7 @@ class MainFolderProcessingTests(unittest.TestCase):
             with open(os.path.join(folder, "channel_info_raw_UCabcdefghijklmnopqrstuv.json"),
                       "w", encoding="utf-8") as file:
                 file.write('{"items": []}')
-            with open(os.path.join(templates, "pager-template.html"), "w", encoding="utf-8") as file:
+            with open(os.path.join(templates, "default_commentspager_template", "template.html"), "w", encoding="utf-8") as file:
                 file.write("template")
 
             warning_collector = gui.WarningCollector()
@@ -545,7 +545,7 @@ class MainFolderProcessingTests(unittest.TestCase):
                                 # assertLogs temporarily replaces logger handlers.
                                 # Attach the GUI collector after it has entered.
                                 main.logger.addHandler(warning_collector)
-                                output = main.generate_from_folder(folder, "pager-template.html")
+                                output = main.generate_from_folder(folder, "default_commentspager_template")
             finally:
                 main.logger.removeHandler(warning_collector)
                 warning_collector.close()
@@ -567,18 +567,20 @@ class TemplateDiscoveryTests(unittest.TestCase):
     VIDEO_ID = "9SAhwYXG4Uc"
     FOLDER_NAME = "youtube_data_9SAhwYXG4Uc_2026-11-27_01_46_19"
 
-    def test_discovers_only_top_level_html_templates_in_sorted_order(self):
+    def test_discovers_only_valid_template_bundles_in_sorted_order(self):
         with tempfile.TemporaryDirectory() as temp_dir:
-            os.makedirs(os.path.join(temp_dir, "nested"))
-            for filename in ("z.html", "pager-template.html", "notes.txt"):
-                with open(os.path.join(temp_dir, filename), "w", encoding="utf-8") as file:
+            for name in ("z_commentspager_template", "default_commentspager_template"):
+                bundle = os.path.join(temp_dir, name)
+                os.makedirs(bundle)
+                with open(os.path.join(bundle, "template.html"), "w", encoding="utf-8") as file:
                     file.write("")
-            with open(os.path.join(temp_dir, "nested", "nested.html"), "w", encoding="utf-8") as file:
+            os.makedirs(os.path.join(temp_dir, "missing_commentspager_template"))
+            with open(os.path.join(temp_dir, "legacy.html"), "w", encoding="utf-8") as file:
                 file.write("")
             with patch("main.TEMPLATES_DIR", temp_dir):
                 self.assertEqual(
                     main.discover_template_names(),
-                    ["pager-template.html", "z.html"]
+                    ["default_commentspager_template", "z_commentspager_template"]
                 )
 
     def test_html_generation_failure_is_reported_to_gui_caller(self):
@@ -586,16 +588,16 @@ class TemplateDiscoveryTests(unittest.TestCase):
             folder = os.path.join(temp_dir, self.FOLDER_NAME)
             templates = os.path.join(temp_dir, "templates")
             os.makedirs(folder)
-            os.makedirs(templates)
+            os.makedirs(os.path.join(templates, "default_commentspager_template"))
             with open(os.path.join(folder, "comments_raw_{}.json".format(self.VIDEO_ID)),
                       "w", encoding="utf-8") as file:
                 file.write("[]")
-            with open(os.path.join(templates, "pager-template.html"), "w", encoding="utf-8") as file:
+            with open(os.path.join(templates, "default_commentspager_template", "template.html"), "w", encoding="utf-8") as file:
                 file.write("template")
             with patch("main.TEMPLATES_DIR", templates):
                 with patch("main.generate_html_page", return_value=None):
                     with self.assertRaisesRegex(RuntimeError, "HTMLページの生成に失敗"):
-                        main.generate_from_folder(folder, "pager-template.html")
+                        main.generate_from_folder(folder, "default_commentspager_template")
 
 
 class StandardTemplateMissingMetadataTests(unittest.TestCase):
@@ -603,7 +605,7 @@ class StandardTemplateMissingMetadataTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             output = main.generate_html_page(
                 {"items": []}, [], {"items": []},
-                template_filename="pager-template.html",
+                template_name="default_commentspager_template",
                 output_dir=temp_dir,
                 video_metadata_missing=True,
                 channel_metadata_missing=True,
@@ -619,7 +621,7 @@ class StandardTemplateMissingMetadataTests(unittest.TestCase):
             video = {"items": [{"snippet": {}}]}
             output = main.generate_html_page(
                 video, [], {"items": []},
-                template_filename="pager-template.html",
+                template_name="default_commentspager_template",
                 output_dir=temp_dir,
             )
             self.assertIsNotNone(output)
@@ -633,7 +635,7 @@ class StandardTemplateMissingMetadataTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             output = main.generate_html_page(
                 {"items": []}, [], {"items": []},
-                template_filename="pager-template.html",
+                template_name="default_commentspager_template",
                 output_dir=temp_dir,
                 video_metadata_error=True,
                 channel_metadata_empty=True,
@@ -648,7 +650,7 @@ class StandardTemplateMissingMetadataTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             output = main.generate_html_page(
                 {"items": []}, [], {"items": [{}]},
-                template_filename="pager-template.html",
+                template_name="default_commentspager_template",
                 output_dir=temp_dir,
             )
             self.assertIsNotNone(output)
@@ -688,7 +690,7 @@ class GuiWarningHandlingTests(unittest.TestCase):
             app.folder_var = Mock()
             app.folder_var.get.return_value = folder
             app.template_var = Mock()
-            app.template_var.get.return_value = "pager-template.html"
+            app.template_var.get.return_value = "default_commentspager_template"
             app.generate_button = Mock()
             app.status_var = Mock()
 
@@ -710,8 +712,8 @@ class MainHtmlEscapingTests(unittest.TestCase):
     def _render(self, video_description, comment_text):
         with tempfile.TemporaryDirectory() as temp_dir:
             templates_dir = os.path.join(temp_dir, "templates")
-            os.makedirs(templates_dir)
-            template_path = os.path.join(templates_dir, "pager-template.html")
+            os.makedirs(os.path.join(templates_dir, "default_commentspager_template"))
+            template_path = os.path.join(templates_dir, "default_commentspager_template", "template.html")
             with open(template_path, "w", encoding="utf-8") as file:
                 file.write(
                     "{{ video.snippet.title }}|"

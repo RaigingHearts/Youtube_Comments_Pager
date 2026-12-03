@@ -25,7 +25,8 @@ APPLICATION_ROOT_DIR = os.path.dirname(sys.executable) if getattr(sys, 'frozen',
 # 各種ディレクトリパスの定義
 # すべてのデータフォルダは実行ファイルと同じディレクトリに配置される想定
 TEMPLATES_DIR = os.path.join(APPLICATION_ROOT_DIR, 'templates')
-STATIC_DIR = os.path.join(APPLICATION_ROOT_DIR, 'static') # コピー元のstaticフォルダ
+DEFAULT_TEMPLATE_NAME = 'default_commentspager_template'
+TEMPLATE_SUFFIX = '_commentspager_template'
 DEFAULT_DATA_DIR = os.path.join(APPLICATION_ROOT_DIR, 'default') # デフォルトデータフォルダのパス
 
 # RAWDATA_DIR は、ファイルダイアログの初期ディレクトリとしてのみ使用されるか、概念的に存在するのみ。
@@ -605,14 +606,17 @@ def process_youtube_comments(comments_data: Any, replies_data: Any = None) -> Li
 
     return processed_comments
 
-def generate_html_page(video_data: Dict, comments_data: List[Dict], channel_data: Dict, template_filename: str = 'pager-template.html', output_filename: str = 'index.html', output_dir: str = '', video_metadata_missing: bool = False, channel_metadata_missing: bool = False, video_metadata_error: bool = False, channel_metadata_error: bool = False, video_metadata_empty: bool = False, channel_metadata_empty: bool = False) -> Optional[str]:
+def generate_html_page(video_data: Dict, comments_data: List[Dict], channel_data: Dict, template_name: str = DEFAULT_TEMPLATE_NAME, output_filename: str = 'index.html', output_dir: str = '', video_metadata_missing: bool = False, channel_metadata_missing: bool = False, video_metadata_error: bool = False, channel_metadata_error: bool = False, video_metadata_empty: bool = False, channel_metadata_empty: bool = False) -> Optional[str]:
     """
     Jinja2テンプレートを使用してHTMLページを生成します。
     output_dir に生成先を指定できるように変更。
     """
     try:
-        env = Environment(loader=FileSystemLoader(TEMPLATES_DIR), autoescape=True)
-        template = env.get_template(template_filename)
+        template_dir = os.path.join(TEMPLATES_DIR, template_name)
+        if template_name not in discover_template_names():
+            raise FileNotFoundError("テンプレートセットが見つかりません: {}".format(template_name))
+        env = Environment(loader=FileSystemLoader(template_dir), autoescape=True)
+        template = env.get_template('template.html')
 
         # staticファイルへのURLを生成する関数をJinja2環境に追加
         def static_url(path: str) -> str:
@@ -792,7 +796,7 @@ def generate_from_folder(selected_folder_path: str, template_to_use: str) -> str
             raise RuntimeError("コメントRawデータの構造が不正です: {}".format(error)) from error
 
     if template_to_use not in discover_template_names():
-        raise InputFileValidationError("選択されたテンプレートが見つかりません: {}".format(template_to_use))
+        raise InputFileValidationError("選択されたテンプレートセットが見つかりません: {}".format(template_to_use))
 
     generated_filepath = generate_html_page(
         videos_data, processed_comments, channel_data,
@@ -809,8 +813,9 @@ def generate_from_folder(selected_folder_path: str, template_to_use: str) -> str
 
     target_static_dir = os.path.join(selected_folder_path, "static")
     try:
-        logger.info("'%s' から '%s' へ静的ファイルを反映しています...", STATIC_DIR, target_static_dir)
-        sync_static_files(STATIC_DIR, target_static_dir)
+        selected_static_dir = os.path.join(TEMPLATES_DIR, template_to_use, "static")
+        logger.info("'%s' から '%s' へ静的ファイルを反映しています...", selected_static_dir, target_static_dir)
+        sync_static_files(selected_static_dir, target_static_dir)
         logger.info("静的ファイルの反映が完了しました。")
     except (OSError, shutil.Error) as error:
         logger.error("静的ファイルの反映中に問題が発生しました: %s", error)
@@ -819,13 +824,15 @@ def generate_from_folder(selected_folder_path: str, template_to_use: str) -> str
 
 
 def discover_template_names() -> List[str]:
-    """templates直下にあるHTMLテンプレート名を返します。"""
+    """有効なテンプレートセット名を返します（旧形式の直下HTMLは対象外）。"""
     if not os.path.isdir(TEMPLATES_DIR):
         return []
     return sorted(
         name for name in os.listdir(TEMPLATES_DIR)
-        if name.lower().endswith(".html")
-        and os.path.isfile(os.path.join(TEMPLATES_DIR, name))
+        if name.endswith(TEMPLATE_SUFFIX)
+        and os.path.isdir(os.path.join(TEMPLATES_DIR, name))
+        and os.path.isfile(os.path.join(TEMPLATES_DIR, name, "template.html"))
+        and not _is_link_or_reparse_point(os.path.join(TEMPLATES_DIR, name))
     )
 
 

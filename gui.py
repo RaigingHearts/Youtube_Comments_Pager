@@ -29,14 +29,8 @@ class WarningCollector(logging.Handler):
 
 
 def discover_templates():
-    """Return top-level HTML templates and choose the standard one by default."""
-    if not os.path.isdir(pager.TEMPLATES_DIR):
-        return []
-    return sorted(
-        name for name in os.listdir(pager.TEMPLATES_DIR)
-        if name.lower().endswith(".html")
-        and os.path.isfile(os.path.join(pager.TEMPLATES_DIR, name))
-    )
+    """Return valid template bundle names."""
+    return pager.discover_template_names()
 
 
 class PagerApplication:
@@ -69,11 +63,11 @@ class PagerApplication:
         )
         self.template_combo.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(6, 12))
         if self.templates:
-            default = "pager-template.html" if "pager-template.html" in self.templates else self.templates[0]
+            default = pager.DEFAULT_TEMPLATE_NAME if pager.DEFAULT_TEMPLATE_NAME in self.templates else self.templates[0]
             self.template_var.set(default)
         else:
             self.template_combo.configure(state="disabled")
-            self.status_var.set("templatesフォルダにHTMLテンプレートがありません。")
+            self.status_var.set("templatesフォルダに有効なテンプレートセットがありません。")
         if not hasattr(path_entry, 'drop_target_register'):
             self.status_var.set(self.status_var.get() + "（ドラッグ＆ドロップは未導入のため、参照ボタンを使用してください。）")
 
