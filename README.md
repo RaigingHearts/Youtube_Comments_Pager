@@ -48,13 +48,13 @@ PyInstallerでビルドされた実行ファイルを使用する場合：
 * **templates フォルダ**:  
   * 実行ファイルのあるディレクトリ/templates/default_commentspager_template/template.html (標準テンプレート)  
   * 実行ファイルのあるディレクトリ/templates/直下の `*_commentspager_template/` セット（各セットに `template.html` が必要）  
-* **static フォルダ**:  
-  * templates/default_commentspager_template/static/css/style.css  
+* **静的ファイル**:  
+  * 各テンプレートセット内の `static` フォルダに配置します。標準CSSは `templates/default_commentspager_template/static/css/style.css` です。  
 * **default フォルダ**（任意・連携用）:
   * pager-template-maker との連携やサンプル素材に使用するフォルダです。Pager本体の実行時に必要な入力・外部リソースではありません。
   * dummy JSONは、選択した動画データフォルダの入力JSONが欠落・不正な場合の代替入力として使用されません。
 Pythonスクリプトとして直接実行する場合（開発用）：  
-youtube-comments-pager ディレクトリの直下に、Pager本体の実行に必要なフォルダ構造（rawdata, templates, static）を作成し、それぞれのファイルを配置してください。youtube\_data\_\<動画ID\>\_\<YYYY-MM-DD_HH_MM_SS\> フォルダは rawdata フォルダ内に作成することを推奨します。
+youtube-comments-pager ディレクトリの直下に、Pager本体の実行に必要なフォルダ構造（rawdata, templates）を作成してください。静的ファイルは各テンプレートセットの中に配置し、アプリ直下の `static` フォルダは使用しません。youtube\_data\_\<動画ID\>\_\<YYYY-MM-DD_HH_MM_SS\> フォルダは rawdata フォルダ内に作成することを推奨します。
 
 コメントスレッドRawファイルは複数ページを含む場合があります。ページャーは各ページのitemsを処理し、親コメントIDの重複は先に出現したレコードを採用して二重表示を避けます。返信Rawファイルは `parent_id` と `raw_responses` を持つレコードのリストです。返信Rawと親スレッド内の返信プレビューは返信IDで統合し、外部返信Rawが部分保存でもプレビューにしかない返信を保持します。返信IDが重複する場合も二重表示を避け、重複を警告します。最後に保存されたRawページに `nextPageToken` が残る場合は、後続ページが保存されていない可能性を警告しますが、scraper全体の取得状態は判定しません。コメントスレッドRawファイルが欠落・JSON不正・読み込み不能の場合は、対象ファイル名と原因をERRORログに出して終了し、ダミーコメントへ置き換えません。正常な空リスト `[]` は有効な入力として扱います。返信Rawは任意で、欠落・読み込み失敗・構造不正時はWARNINGを出してインライン返信のみを使用します。動画情報・チャンネル情報も任意で、欠落・読み込み失敗・`items`構造不正時はWARNINGを出し、その情報なしで続行します。
 
@@ -62,8 +62,7 @@ youtube-comments-pager ディレクトリの直下に、Pager本体の実行に�
 
 1. テンプレートのカスタマイズ（任意）:  
    もし表示要素をカスタマイズしたい場合は、pager-template-maker ツールを使用してください。  
-   **以下の操作・保存・コピー手順は、テンプレートメーカーの現行仕様とPager本体への反映方法をIssue #11で確認し、結果に応じて更新する予定の案内です。現時点で検証済みの確定手順ではありません。特に `default` フォルダのコピーが連携に必要かどうかは、Issue #11で確認します。**  
-   N:\\Documents\\(python_scripts)\\pager-template-maker\\ ディレクトリで python main.py を実行し、GUIツールで表示項目を調整した後、「HTML保存」ボタンをクリックして example.html を保存してください。これにより、youtube-comments-pager\\templates\\example.html が更新されます。また、pager-template-maker\\default の内容を youtube-comments-pager\\default にコピーしてください。テンプレートメーカーとの連携機能の改修・検証は専用のIssue #11で扱い、Pager本体の利用確認（Issue #8）とは区別します。  
+   テンプレートメーカーで作成・保存したテンプレートセット（`*_commentspager_template` ディレクトリ）を、Pager本体の `templates` フォルダへ手動で配置してください。配置後は、GUIのテンプレート候補からセット名を選択できます。Pager本体はメーカーのインストール先を探索せず、`templates` 内に配置されたセットだけを使用します。テンプレートメーカーの出力・保存側の仕様は、独立したPagerTemplateMakerリポジトリで管理します。  
 2. **main.py の実行**:  
    * Pythonスクリプトとして直接実行する場合（開発用）:  
      youtube-comments-pager ディレクトリ (例: N:\\Documents\\(python\_scripts)\\youtube-comments-pager\\) に移動し、以下のコマンドを実行します。  
